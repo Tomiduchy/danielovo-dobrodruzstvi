@@ -1,0 +1,18 @@
+# Výstupy Mavenu (zkompilované třídy, JAR) – do gitu nepatří
+target/
+
+# Soubory vývojových prostředí
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+nbproject/
+
+# Systémové soubory
+.DS_Store
+Thumbs.db
+
+# Uložená hra – vzniká až při hraní, každý ji má svou
+ulozena_hra.txt

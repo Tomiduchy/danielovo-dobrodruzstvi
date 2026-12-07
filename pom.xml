@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Maven konfigurace projektu "Danielovo Dobrodružství".
+    Maven se stará o sestavení projektu (mvn package), spuštění testů (mvn test)
+    a o stažení knihoven, na kterých projekt závisí (zde jen JUnit pro testy).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Identifikace projektu -->
+    <groupId>cz.vse.daniel</groupId>
+    <artifactId>danielovo-dobrodruzstvi</artifactId>
+    <version>0.1.0</version>
+    <packaging>jar</packaging>
+
+    <name>Danielovo Dobrodružství</name>
+    <description>Textová tahová adventura – semestrální práce 4IT107</description>
+
+    <properties>
+        <!-- Zdrojové kódy jsou v UTF-8 (kvůli české diakritice) -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Kompilujeme pro Javu 17 (funguje i na novějších verzích) -->
+        <maven.compiler.release>17</maven.compiler.release>
+        <junit.version>5.10.2</junit.version>
+    </properties>
+
+    <dependencies>
+        <!-- JUnit 5 – knihovna pro jednotkové testy, potřebná jen při testování (scope test) -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Plugin, který spouští JUnit testy při "mvn test" -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+            </plugin>
+            <!-- Do výsledného JAR souboru zapíše hlavní třídu, aby šel spustit přes "java -jar" -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.3.0</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>cz.vse.daniel.Main</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
