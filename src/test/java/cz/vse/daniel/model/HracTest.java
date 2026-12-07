@@ -1,0 +1,53 @@
+package cz.vse.daniel.model;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Testy třídy {@link Hrac}.
+ */
+class HracTest {
+
+    private Lokalita pozemek;
+    private Hrac hrac;
+
+    @BeforeEach
+    void pripravHrace() {
+        pozemek = new Lokalita("pozemek", "Danielův pozemek", 5);
+        hrac = new Hrac(pozemek);
+    }
+
+    @Test
+    void hracZacinaVPrvnimSektoruSPlnymZdravim() {
+        assertSame(pozemek, hrac.getLokalita());
+        assertEquals(1, hrac.getSektor());
+        assertEquals(Hrac.MAX_ZDRAVI, hrac.getZdravi());
+        assertTrue(hrac.maPlneZdravi());
+    }
+
+    @Test
+    void hracZacinaSKukri() {
+        assertTrue(hrac.getInventar().obsahuje(TypPredmetu.KUKRI));
+    }
+
+    @Test
+    void zdraviNejdeNastavitNadMaximum() {
+        hrac.setZdravi(100);
+        assertEquals(Hrac.MAX_ZDRAVI, hrac.getZdravi());
+    }
+
+    @Test
+    void zdraviNemuzeBytZaporne() {
+        hrac.setZdravi(-5);
+        assertEquals(0, hrac.getZdravi());
+    }
+
+    @Test
+    void leceniNepresahneMaximum() {
+        hrac.setZdravi(18);
+        hrac.vylec(Hrac.LECENI_PIVEM);
+        assertEquals(Hrac.MAX_ZDRAVI, hrac.getZdravi());
+    }
+}
