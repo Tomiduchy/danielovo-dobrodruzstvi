@@ -58,6 +58,42 @@ public class Hrac {
         setZdravi(zdravi + body);
     }
 
+    /** @return true, když je hráč v posledním sektoru své lokality */
+    public boolean jeNaKonciLokality() {
+        return sektor == lokalita.getPocetSektoru();
+    }
+
+    /** @return true, když je hráč v prvním sektoru své lokality */
+    public boolean jeNaZacatkuLokality() {
+        return sektor == 1;
+    }
+
+    /**
+     * Posune hráče o jeden sektor dál.
+     *
+     * @return true, když se posun povedl; false, když už je hráč na konci lokality
+     */
+    public boolean jdiDoDalsihoSektoru() {
+        if (jeNaKonciLokality()) {
+            return false;
+        }
+        sektor++;
+        return true;
+    }
+
+    /**
+     * Vrátí hráče o jeden sektor zpět.
+     *
+     * @return true, když se posun povedl; false, když už je hráč v prvním sektoru
+     */
+    public boolean jdiDoPredchozihoSektoru() {
+        if (jeNaZacatkuLokality()) {
+            return false;
+        }
+        sektor--;
+        return true;
+    }
+
     public Lokalita getLokalita() {
         return lokalita;
     }

@@ -23,4 +23,17 @@ public interface Prikaz {
      * @return text, který se vypíše hráči
      */
     String proved(String[] parametry);
+
+    /**
+     * Říká, jestli jde příkaz v aktuální situaci použít. Nedostupné příkazy
+     * se hráči nevypisují v nabídce (např. "jit_zpet" v prvním sektoru).
+     *
+     * Jde o výchozí (default) metodu – příkazy, které jsou dostupné vždy,
+     * ji nemusí vůbec implementovat.
+     *
+     * @return true, když příkaz jde právě teď použít
+     */
+    default boolean jeDostupny() {
+        return true;
+    }
 }

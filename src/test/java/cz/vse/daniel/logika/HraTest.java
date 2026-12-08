@@ -90,4 +90,31 @@ class HraTest {
         hra.zpracujPrikaz("konec");
         assertTrue(hra.isKonec());
     }
+
+    @Test
+    void jitDalPosuneHraceDoDalsihoSektoru() {
+        hra.zpracujPrikaz("akce");
+        String odpoved = hra.zpracujPrikaz("jit_dal");
+
+        assertTrue(odpoved.contains("Vstoupil jsi do sektoru 2 z 5."));
+        assertEquals(2, hra.getHrac().getSektor());
+        assertEquals(Menu.HLAVNI, hra.getMenu());
+    }
+
+    @Test
+    void vPrvnimSektoruSeJitZpetNenabizi() {
+        String nabidka = hra.zpracujPrikaz("akce");
+
+        assertTrue(nabidka.contains("jit_dal"));
+        assertFalse(nabidka.contains("jit_zpet"));
+    }
+
+    @Test
+    void nedostupnouAkciNejdeProvest() {
+        hra.zpracujPrikaz("akce");
+        String odpoved = hra.zpracujPrikaz("jit_zpet");
+
+        assertTrue(odpoved.startsWith("Tohle teď udělat nemůžeš."));
+        assertEquals(1, hra.getHrac().getSektor());
+    }
 }

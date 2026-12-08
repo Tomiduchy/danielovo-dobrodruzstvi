@@ -50,4 +50,31 @@ class HracTest {
         hrac.vylec(Hrac.LECENI_PIVEM);
         assertEquals(Hrac.MAX_ZDRAVI, hrac.getZdravi());
     }
+
+    @Test
+    void pohybMeziSektory() {
+        assertTrue(hrac.jdiDoDalsihoSektoru());
+        assertEquals(2, hrac.getSektor());
+
+        assertTrue(hrac.jdiDoPredchozihoSektoru());
+        assertEquals(1, hrac.getSektor());
+    }
+
+    @Test
+    void zPrvnihoSektoruNejdeJitZpet() {
+        assertTrue(hrac.jeNaZacatkuLokality());
+        assertFalse(hrac.jdiDoPredchozihoSektoru());
+        assertEquals(1, hrac.getSektor());
+    }
+
+    @Test
+    void zPoslednihoSektoruNejdeJitDal() {
+        // Pozemek má 5 sektorů – 4x dál se dostaneme na konec
+        for (int i = 0; i < 4; i++) {
+            assertTrue(hrac.jdiDoDalsihoSektoru());
+        }
+        assertTrue(hrac.jeNaKonciLokality());
+        assertFalse(hrac.jdiDoDalsihoSektoru());
+        assertEquals(5, hrac.getSektor());
+    }
 }

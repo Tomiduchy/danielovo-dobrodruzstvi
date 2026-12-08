@@ -5,6 +5,8 @@ import cz.vse.daniel.model.Mapa;
 import cz.vse.daniel.prikazy.Prikaz;
 import cz.vse.daniel.prikazy.PrikazAkce;
 import cz.vse.daniel.prikazy.PrikazInventar;
+import cz.vse.daniel.prikazy.PrikazJitDal;
+import cz.vse.daniel.prikazy.PrikazJitZpet;
 import cz.vse.daniel.prikazy.PrikazKonec;
 import cz.vse.daniel.prikazy.PrikazLeceni;
 import cz.vse.daniel.prikazy.PrikazStatus;
@@ -15,6 +17,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Hlavní třída herní logiky. Drží stav hry (mapa, hráč, aktuální nabídka)
@@ -69,7 +72,9 @@ public final class Hra {
         pridejPrikaz(Menu.HLAVNI, new PrikazAkce(this));
         pridejPrikaz(Menu.HLAVNI, new PrikazKonec(this));
 
-        // Nabídka akcí (pohyb přibude v dalších verzích)
+        // Nabídka akcí
+        pridejPrikaz(Menu.AKCE, new PrikazJitDal(this));
+        pridejPrikaz(Menu.AKCE, new PrikazJitZpet(this));
         pridejPrikaz(Menu.AKCE, vratit);
 
         // Nabídka inventáře
@@ -112,6 +117,9 @@ public final class Hra {
         if (prikaz == null) {
             return "Tomuhle příkazu nerozumím.\n" + getNabidka();
         }
+        if (!prikaz.jeDostupny()) {
+            return "Tohle teď udělat nemůžeš.\n" + getNabidka();
+        }
 
         Menu menuPredPrikazem = menu;
         String vysledek = prikaz.proved(parametry);
@@ -129,10 +137,18 @@ public final class Hra {
     }
 
     /**
-     * @return text aktuální nabídky, např. "Dostupné činnosti: status, inventar, akce, konec"
+     * Vrátí text aktuální nabídky, např. "Zvol akci: jit_dal, vratit".
+     *
+     * Pomocí Stream API projdeme příkazy aktuální nabídky, necháme jen ty,
+     * které jdou právě použít (filter), vezmeme jejich názvy (map)
+     * a spojíme je čárkou (Collectors.joining).
      */
     public String getNabidka() {
-        return menu.getVyzva() + ": " + String.join(", ", prikazy.get(menu).keySet());
+        String nazvy = prikazy.get(menu).values().stream()
+                .filter(Prikaz::jeDostupny)
+                .map(Prikaz::getNazev)
+                .collect(Collectors.joining(", "));
+        return menu.getVyzva() + ": " + nazvy;
     }
 
     public Mapa getMapa() {
