@@ -1,5 +1,6 @@
 package cz.vse.daniel.logika;
 
+import cz.vse.daniel.data.NacitacMapy;
 import cz.vse.daniel.model.Mapa;
 import cz.vse.daniel.model.TypPredmetu;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,8 +16,8 @@ class HraTest {
     private Hra hra;
 
     @BeforeEach
-    void pripravHru() {
-        hra = new Hra(Mapa.vytvorVychoziMapu());
+    void pripravHru() throws Exception {
+        hra = new Hra(NacitacMapy.nactiVychoziMapu());
     }
 
     @Test
@@ -133,6 +134,8 @@ class HraTest {
         String odpoved = hra.zpracujPrikaz("prejit");
 
         assertTrue(odpoved.contains("Přešel jsi do lokality Les."));
+        // text přechodu z lokality.csv
+        assertTrue(odpoved.contains("Vyrazíš z pozemku"));
         assertEquals("les", hra.getHrac().getLokalita().getId());
         assertEquals(1, hra.getHrac().getSektor());
     }

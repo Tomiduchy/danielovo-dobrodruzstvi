@@ -1,0 +1,11 @@
+# Lokality hry Danielovo Dobrodružství
+# Formát řádku: id;název;počet sektorů;východy vpřed;východy zpět;text při odchodu vpřed
+# - východy vpřed = kam se dá jít z posledního sektoru
+# - východy zpět  = kam se dá vrátit z prvního sektoru
+# - víc východů se odděluje čárkou, prázdné pole znamená "žádný východ"
+# - první lokalita v souboru je startovní
+pozemek;Danielův pozemek;5;les;;Vyrazíš z pozemku po lesní cestě směrem k obchodu.
+les;Les;4;obchod;pozemek;Vejdeš do obchodu. Dveře se za tebou zabouchnou – zpátky do lesa už to nepůjde.
+obchod;Obchod;3;tabor;;Zadním vchodem obchodu se proplížíš do vojenského tábora.
+tabor;Vojenský tábor;4;husty_les;obchod;Přelezeš plot tábora a zmizíš v hustém lese.
+husty_les;Hustý les;5;pozemek;tabor;Na konci hustého lesa najdeš rogalo. Vzneseš se a doletíš na něm až domů.

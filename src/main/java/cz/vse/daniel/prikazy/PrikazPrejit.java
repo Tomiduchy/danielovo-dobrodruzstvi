@@ -62,9 +62,19 @@ public class PrikazPrejit implements Prikaz {
             cil = nalezena.get();
         }
 
+        // Před přechodem si zapamatujeme, odkud hráč jde a jestli jde vpřed
+        Lokalita odkud = hrac.getLokalita();
+        boolean jdeVpred = hrac.jeNaKonciLokality() && odkud.getVychodyVpred().contains(cil);
+
         hrac.prejdiDo(cil);
-        return "Přešel jsi do lokality " + cil.getNazev() + ". Jsi v sektoru "
+
+        String vysledek = "Přešel jsi do lokality " + cil.getNazev() + ". Jsi v sektoru "
                 + hrac.getSektor() + " z " + cil.getPocetSektoru() + ".";
+        // Při cestě vpřed vypíšeme i text přechodu z dat (např. let na rogalu)
+        if (jdeVpred && !odkud.getTextPrechodu().isEmpty()) {
+            vysledek = odkud.getTextPrechodu() + "\n" + vysledek;
+        }
+        return vysledek;
     }
 
     /** Pomocná metoda – vrátí názvy lokalit oddělené čárkou. */

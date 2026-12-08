@@ -30,6 +30,9 @@ public class Lokalita {
     /** Kolik sektorů lokalita má (vždy alespoň 1). */
     private final int pocetSektoru;
 
+    /** Text, který se vypíše, když hráč z lokality odchází východem vpřed (může být prázdný). */
+    private final String textPrechodu;
+
     /** Lokality, do kterých se dá jít z posledního sektoru. */
     private final List<Lokalita> vychodyVpred = new ArrayList<>();
 
@@ -37,7 +40,7 @@ public class Lokalita {
     private final List<Lokalita> vychodyZpet = new ArrayList<>();
 
     /**
-     * Vytvoří novou lokalitu zatím bez východů.
+     * Vytvoří novou lokalitu bez textu přechodu a zatím bez východů.
      *
      * @param id           identifikátor lokality (nesmí být prázdný)
      * @param nazev        název zobrazovaný hráči (nesmí být prázdný)
@@ -45,6 +48,19 @@ public class Lokalita {
      * @throws IllegalArgumentException když jsou parametry neplatné
      */
     public Lokalita(String id, String nazev, int pocetSektoru) {
+        this(id, nazev, pocetSektoru, "");   // zavolá druhý konstruktor s prázdným textem
+    }
+
+    /**
+     * Vytvoří novou lokalitu zatím bez východů.
+     *
+     * @param id           identifikátor lokality (nesmí být prázdný)
+     * @param nazev        název zobrazovaný hráči (nesmí být prázdný)
+     * @param pocetSektoru počet sektorů (musí být alespoň 1)
+     * @param textPrechodu text při odchodu vpřed (null se bere jako prázdný text)
+     * @throws IllegalArgumentException když jsou parametry neplatné
+     */
+    public Lokalita(String id, String nazev, int pocetSektoru, String textPrechodu) {
         // Kontrola vstupů – lokalita bez jména nebo bez sektorů nedává smysl
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Id lokality nesmí být prázdné.");
@@ -58,6 +74,7 @@ public class Lokalita {
         this.id = id;
         this.nazev = nazev;
         this.pocetSektoru = pocetSektoru;
+        this.textPrechodu = textPrechodu == null ? "" : textPrechodu;
     }
 
     /**
@@ -88,6 +105,10 @@ public class Lokalita {
 
     public int getPocetSektoru() {
         return pocetSektoru;
+    }
+
+    public String getTextPrechodu() {
+        return textPrechodu;
     }
 
     /**
