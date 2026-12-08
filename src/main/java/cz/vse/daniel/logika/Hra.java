@@ -1,0 +1,181 @@
+package cz.vse.daniel.logika;
+
+import cz.vse.daniel.model.Hrac;
+import cz.vse.daniel.model.Mapa;
+import cz.vse.daniel.prikazy.Prikaz;
+import cz.vse.daniel.prikazy.PrikazAkce;
+import cz.vse.daniel.prikazy.PrikazInventar;
+import cz.vse.daniel.prikazy.PrikazJitDal;
+import cz.vse.daniel.prikazy.PrikazJitZpet;
+import cz.vse.daniel.prikazy.PrikazKonec;
+import cz.vse.daniel.prikazy.PrikazLeceni;
+import cz.vse.daniel.prikazy.PrikazPrejit;
+import cz.vse.daniel.prikazy.PrikazStatus;
+import cz.vse.daniel.prikazy.PrikazVratit;
+
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * Hlavní třída herní logiky. Drží stav hry (mapa, hráč, aktuální nabídka)
+ * a zpracovává příkazy, které hráč napíše.
+ *
+ * Hra sama nic nečte z klávesnice ani nevypisuje – dostane text příkazu
+ * a vrátí text odpovědi. Díky tomu jde celou hru snadno testovat JUnit testy
+ * a čtení/výpis řeší jen třída Main.
+ */
+public final class Hra {
+
+    private final Mapa mapa;
+    private final Hrac hrac;
+
+    /** Nabídka, ve které se hráč právě nachází. */
+    private Menu menu = Menu.HLAVNI;
+
+    /** Nastaví se na true, když hráč hru ukončí. */
+    private boolean konec = false;
+
+    /**
+     * Příkazy rozdělené podle nabídek: pro každou nabídku mapa "název příkazu -&gt; příkaz".
+     * LinkedHashMap zachová pořadí registrace, takže nabídka se vypisuje vždy stejně.
+     */
+    private final Map<Menu, Map<String, Prikaz>> prikazy = new EnumMap<>(Menu.class);
+
+    /**
+     * Vytvoří novou hru. Hráč začíná ve startovní lokalitě mapy.
+     *
+     * @param mapa mapa herního světa
+     */
+    public Hra(Mapa mapa) {
+        this.mapa = mapa;
+        this.hrac = new Hrac(mapa.getStartovniLokalita());
+        registrujPrikazy();
+    }
+
+    /**
+     * Zaregistruje všechny příkazy do nabídek, ve kterých je jde použít.
+     */
+    private void registrujPrikazy() {
+        // Pro každou nabídku připravíme prázdnou mapu příkazů
+        for (Menu m : Menu.values()) {
+            prikazy.put(m, new LinkedHashMap<>());
+        }
+
+        PrikazVratit vratit = new PrikazVratit(this);
+
+        // Hlavní nabídka
+        pridejPrikaz(Menu.HLAVNI, new PrikazStatus(this));
+        pridejPrikaz(Menu.HLAVNI, new PrikazInventar(this));
+        pridejPrikaz(Menu.HLAVNI, new PrikazAkce(this));
+        pridejPrikaz(Menu.HLAVNI, new PrikazKonec(this));
+
+        // Nabídka akcí
+        pridejPrikaz(Menu.AKCE, new PrikazJitDal(this));
+        pridejPrikaz(Menu.AKCE, new PrikazJitZpet(this));
+        pridejPrikaz(Menu.AKCE, new PrikazPrejit(this));
+        pridejPrikaz(Menu.AKCE, vratit);
+
+        // Nabídka inventáře
+        pridejPrikaz(Menu.INVENTAR, new PrikazLeceni(this));
+        pridejPrikaz(Menu.INVENTAR, vratit);
+    }
+
+    private void pridejPrikaz(Menu nabidka, Prikaz prikaz) {
+        prikazy.get(nabidka).put(prikaz.getNazev(), prikaz);
+    }
+
+    /**
+     * @return úvodní text, který se vypíše po spuštění hry
+     */
+    public String getUvod() {
+        return "=== Danielovo Dobrodružství ===\n\n"
+                + "Probudíš se a abys zahnal hlad, skočíš pro jídlo do lednice.\n"
+                + "Zjistíš, že lednice je kompletně prázdná, tudíž popadneš svoji nabroušenou kukri\n"
+                + "a vydáš se do obchodu jídlo nakrást.\n\n"
+                + getNabidka();
+    }
+
+    /**
+     * Zpracuje jeden řádek, který hráč napsal.
+     *
+     * @param vstup text od hráče, např. "status" nebo "prejit les"
+     * @return odpověď hry, za kterou je vždy připsaná aktuální nabídka
+     */
+    public String zpracujPrikaz(String vstup) {
+        if (vstup == null || vstup.isBlank()) {
+            return "Nezadal jsi žádný příkaz.\n" + getNabidka();
+        }
+
+        // Rozdělíme vstup na slova: první slovo je název příkazu, zbytek jsou parametry
+        String[] slova = vstup.trim().toLowerCase(Locale.ROOT).split("\\s+");
+        String nazev = slova[0];
+        String[] parametry = Arrays.copyOfRange(slova, 1, slova.length);
+
+        Prikaz prikaz = prikazy.get(menu).get(nazev);
+        if (prikaz == null) {
+            return "Tomuhle příkazu nerozumím.\n" + getNabidka();
+        }
+        if (!prikaz.jeDostupny()) {
+            return "Tohle teď udělat nemůžeš.\n" + getNabidka();
+        }
+
+        Menu menuPredPrikazem = menu;
+        String vysledek = prikaz.proved(parametry);
+
+        // Po provedení příkazu z podnabídky se hráč vrací do hlavní nabídky
+        // (stejně jako v ukázce v GDD) – pokud ho příkaz sám nepřepnul jinam.
+        if (menu == menuPredPrikazem && menu != Menu.HLAVNI) {
+            menu = Menu.HLAVNI;
+        }
+
+        if (konec) {
+            return vysledek;
+        }
+        return vysledek.isEmpty() ? getNabidka() : vysledek + "\n" + getNabidka();
+    }
+
+    /**
+     * Vrátí text aktuální nabídky, např. "Zvol akci: jit_dal, vratit".
+     *
+     * Pomocí Stream API projdeme příkazy aktuální nabídky, necháme jen ty,
+     * které jdou právě použít (filter), vezmeme jejich názvy (map)
+     * a spojíme je čárkou (Collectors.joining).
+     */
+    public String getNabidka() {
+        String nazvy = prikazy.get(menu).values().stream()
+                .filter(Prikaz::jeDostupny)
+                .map(Prikaz::getNazev)
+                .collect(Collectors.joining(", "));
+        return menu.getVyzva() + ": " + nazvy;
+    }
+
+    public Mapa getMapa() {
+        return mapa;
+    }
+
+    public Hrac getHrac() {
+        return hrac;
+    }
+
+    public Menu getMenu() {
+        return menu;
+    }
+
+    /** Přepne hráče do jiné nabídky (používají příkazy akce, inventar, vratit). */
+    public void setMenu(Menu menu) {
+        this.menu = menu;
+    }
+
+    /** Ukončí hru. */
+    public void ukonci() {
+        konec = true;
+    }
+
+    public boolean isKonec() {
+        return konec;
+    }
+}

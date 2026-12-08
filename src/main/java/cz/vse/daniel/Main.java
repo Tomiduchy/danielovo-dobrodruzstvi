@@ -1,10 +1,16 @@
 package cz.vse.daniel;
 
+import cz.vse.daniel.logika.Hra;
+import cz.vse.daniel.model.Mapa;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Scanner;
+
 /**
  * Vstupní bod aplikace – odsud se hra spouští.
  *
- * V této první verzi jen vypíše úvodní text hry. Herní logika
- * (lokality, hráč, příkazy) přibude v dalších verzích.
+ * Main se stará jen o komunikaci s konzolí: čte příkazy z klávesnice,
+ * posílá je hře a vypisuje její odpovědi. Veškerá logika je ve třídě {@link Hra}.
  */
 public class Main {
 
@@ -14,11 +20,20 @@ public class Main {
      * @param args argumenty z příkazové řádky (hra je nepoužívá)
      */
     public static void main(String[] args) {
-        // Úvodní text podle ukázky průběhu hry v GDD
-        System.out.println("=== Danielovo Dobrodružství ===");
-        System.out.println();
-        System.out.println("Probudíš se a abys zahnal hlad, skočíš pro jídlo do lednice.");
-        System.out.println("Zjistíš, že lednice je kompletně prázdná, tudíž popadneš svoji nabroušenou kukri");
-        System.out.println("a vydáš se do obchodu jídlo nakrást.");
+        Hra hra = new Hra(Mapa.vytvorVychoziMapu());
+        System.out.println(hra.getUvod());
+
+        // try-with-resources: Scanner se po skončení bloku sám zavře
+        try (Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8)) {
+            // Herní smyčka – běží, dokud hráč hru neukončí
+            while (!hra.isKonec()) {
+                System.out.print("> ");
+                if (!scanner.hasNextLine()) {
+                    break;  // vstup skončil (např. Ctrl+D) – ukončíme hru
+                }
+                String radek = scanner.nextLine();
+                System.out.println(hra.zpracujPrikaz(radek));
+            }
+        }
     }
 }

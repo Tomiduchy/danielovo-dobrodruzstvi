@@ -50,4 +50,64 @@ class HracTest {
         hrac.vylec(Hrac.LECENI_PIVEM);
         assertEquals(Hrac.MAX_ZDRAVI, hrac.getZdravi());
     }
+
+    @Test
+    void pohybMeziSektory() {
+        assertTrue(hrac.jdiDoDalsihoSektoru());
+        assertEquals(2, hrac.getSektor());
+
+        assertTrue(hrac.jdiDoPredchozihoSektoru());
+        assertEquals(1, hrac.getSektor());
+    }
+
+    @Test
+    void zPrvnihoSektoruNejdeJitZpet() {
+        assertTrue(hrac.jeNaZacatkuLokality());
+        assertFalse(hrac.jdiDoPredchozihoSektoru());
+        assertEquals(1, hrac.getSektor());
+    }
+
+    @Test
+    void zPoslednihoSektoruNejdeJitDal() {
+        // Pozemek má 5 sektorů – 4x dál se dostaneme na konec
+        for (int i = 0; i < 4; i++) {
+            assertTrue(hrac.jdiDoDalsihoSektoru());
+        }
+        assertTrue(hrac.jeNaKonciLokality());
+        assertFalse(hrac.jdiDoDalsihoSektoru());
+        assertEquals(5, hrac.getSektor());
+    }
+
+    @Test
+    void uprostredLokalityNejdePrejitJinam() {
+        Lokalita les = new Lokalita("les", "Les", 4);
+        pozemek.pridejVychodVpred(les);
+        hrac.jdiDoDalsihoSektoru();   // sektor 2 z 5
+
+        assertTrue(hrac.getDostupneLokality().isEmpty());
+        assertFalse(hrac.prejdiDo(les));
+    }
+
+    @Test
+    void prechodVpredZacinaVPrvnimSektoru() {
+        Lokalita les = new Lokalita("les", "Les", 4);
+        pozemek.pridejVychodVpred(les);
+        while (hrac.jdiDoDalsihoSektoru()) {
+            // dojdeme na konec pozemku
+        }
+
+        assertTrue(hrac.prejdiDo(les));
+        assertSame(les, hrac.getLokalita());
+        assertEquals(1, hrac.getSektor());
+    }
+
+    @Test
+    void navratZpetKonciVPoslednimSektoru() {
+        Lokalita les = new Lokalita("les", "Les", 4);
+        les.pridejVychodZpet(pozemek);
+        Hrac hracVLese = new Hrac(les);
+
+        assertTrue(hracVLese.prejdiDo(pozemek));
+        assertEquals(5, hracVLese.getSektor());
+    }
 }
