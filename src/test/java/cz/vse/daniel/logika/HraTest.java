@@ -117,4 +117,61 @@ class HraTest {
         assertTrue(odpoved.startsWith("Tohle teď udělat nemůžeš."));
         assertEquals(1, hra.getHrac().getSektor());
     }
+
+    /** Pomocná metoda – opakuje "akce" + "jit_dal", dokud hráč nedojde na konec lokality. */
+    private void dojdiNaKonecLokality() {
+        while (!hra.getHrac().jeNaKonciLokality()) {
+            hra.zpracujPrikaz("akce");
+            hra.zpracujPrikaz("jit_dal");
+        }
+    }
+
+    @Test
+    void zKoncePozemkuJdeDoLesa() {
+        dojdiNaKonecLokality();
+        hra.zpracujPrikaz("akce");
+        String odpoved = hra.zpracujPrikaz("prejit");
+
+        assertTrue(odpoved.contains("Přešel jsi do lokality Les."));
+        assertEquals("les", hra.getHrac().getLokalita().getId());
+        assertEquals(1, hra.getHrac().getSektor());
+    }
+
+    @Test
+    void zLesaSeDaVratitNaPozemek() {
+        dojdiNaKonecLokality();
+        hra.zpracujPrikaz("akce");
+        hra.zpracujPrikaz("prejit");       // jsme v lese, sektor 1
+
+        hra.zpracujPrikaz("akce");
+        hra.zpracujPrikaz("prejit pozemek");
+
+        assertEquals("pozemek", hra.getHrac().getLokalita().getId());
+        assertEquals(5, hra.getHrac().getSektor());
+    }
+
+    @Test
+    void zObchoduUzNejdeZpetDoLesa() {
+        dojdiNaKonecLokality();
+        hra.zpracujPrikaz("akce");
+        hra.zpracujPrikaz("prejit");       // les
+        dojdiNaKonecLokality();
+        hra.zpracujPrikaz("akce");
+        hra.zpracujPrikaz("prejit");       // obchod, sektor 1
+
+        assertEquals("obchod", hra.getHrac().getLokalita().getId());
+        // v prvním sektoru obchodu se "prejit" nenabízí – cesta zpět neexistuje
+        String nabidka = hra.zpracujPrikaz("akce");
+        assertFalse(nabidka.contains("prejit"));
+    }
+
+    @Test
+    void prejitDoNeexistujiciLokality() {
+        dojdiNaKonecLokality();
+        hra.zpracujPrikaz("akce");
+        String odpoved = hra.zpracujPrikaz("prejit mesic");
+
+        assertTrue(odpoved.contains("se odsud nedostaneš"));
+        assertEquals("pozemek", hra.getHrac().getLokalita().getId());
+    }
 }

@@ -77,4 +77,37 @@ class HracTest {
         assertFalse(hrac.jdiDoDalsihoSektoru());
         assertEquals(5, hrac.getSektor());
     }
+
+    @Test
+    void uprostredLokalityNejdePrejitJinam() {
+        Lokalita les = new Lokalita("les", "Les", 4);
+        pozemek.pridejVychodVpred(les);
+        hrac.jdiDoDalsihoSektoru();   // sektor 2 z 5
+
+        assertTrue(hrac.getDostupneLokality().isEmpty());
+        assertFalse(hrac.prejdiDo(les));
+    }
+
+    @Test
+    void prechodVpredZacinaVPrvnimSektoru() {
+        Lokalita les = new Lokalita("les", "Les", 4);
+        pozemek.pridejVychodVpred(les);
+        while (hrac.jdiDoDalsihoSektoru()) {
+            // dojdeme na konec pozemku
+        }
+
+        assertTrue(hrac.prejdiDo(les));
+        assertSame(les, hrac.getLokalita());
+        assertEquals(1, hrac.getSektor());
+    }
+
+    @Test
+    void navratZpetKonciVPoslednimSektoru() {
+        Lokalita les = new Lokalita("les", "Les", 4);
+        les.pridejVychodZpet(pozemek);
+        Hrac hracVLese = new Hrac(les);
+
+        assertTrue(hracVLese.prejdiDo(pozemek));
+        assertEquals(5, hracVLese.getSektor());
+    }
 }

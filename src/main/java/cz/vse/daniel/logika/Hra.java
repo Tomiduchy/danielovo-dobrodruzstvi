@@ -9,6 +9,7 @@ import cz.vse.daniel.prikazy.PrikazJitDal;
 import cz.vse.daniel.prikazy.PrikazJitZpet;
 import cz.vse.daniel.prikazy.PrikazKonec;
 import cz.vse.daniel.prikazy.PrikazLeceni;
+import cz.vse.daniel.prikazy.PrikazPrejit;
 import cz.vse.daniel.prikazy.PrikazStatus;
 import cz.vse.daniel.prikazy.PrikazVratit;
 
@@ -75,6 +76,7 @@ public final class Hra {
         // Nabídka akcí
         pridejPrikaz(Menu.AKCE, new PrikazJitDal(this));
         pridejPrikaz(Menu.AKCE, new PrikazJitZpet(this));
+        pridejPrikaz(Menu.AKCE, new PrikazPrejit(this));
         pridejPrikaz(Menu.AKCE, vratit);
 
         // Nabídka inventáře

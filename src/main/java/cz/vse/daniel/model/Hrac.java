@@ -1,5 +1,7 @@
 package cz.vse.daniel.model;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -92,6 +94,49 @@ public class Hrac {
         }
         sektor--;
         return true;
+    }
+
+    /**
+     * Vrátí lokality, do kterých může hráč z aktuálního místa přejít.
+     * <ul>
+     *     <li>z posledního sektoru se dá jít východy vpřed,</li>
+     *     <li>z prvního sektoru se dá vrátit východy zpět.</li>
+     * </ul>
+     * Uprostřed lokality je seznam prázdný.
+     *
+     * @return seznam dostupných lokalit (může být prázdný)
+     */
+    public List<Lokalita> getDostupneLokality() {
+        List<Lokalita> dostupne = new ArrayList<>();
+        if (jeNaKonciLokality()) {
+            dostupne.addAll(lokalita.getVychodyVpred());
+        }
+        if (jeNaZacatkuLokality()) {
+            dostupne.addAll(lokalita.getVychodyZpet());
+        }
+        return dostupne;
+    }
+
+    /**
+     * Přesune hráče do jiné lokality, pokud je to z aktuálního místa povolené.
+     * Při cestě vpřed hráč začíná v prvním sektoru nové lokality,
+     * při návratu zpět se objeví v jejím posledním sektoru (přišel přece z jejího konce).
+     *
+     * @param cil lokalita, kam chce hráč jít
+     * @return true, když přechod proběhl; false, když tam odsud cesta nevede
+     */
+    public boolean prejdiDo(Lokalita cil) {
+        if (jeNaKonciLokality() && lokalita.getVychodyVpred().contains(cil)) {
+            lokalita = cil;
+            sektor = 1;
+            return true;
+        }
+        if (jeNaZacatkuLokality() && lokalita.getVychodyZpet().contains(cil)) {
+            lokalita = cil;
+            sektor = cil.getPocetSektoru();
+            return true;
+        }
+        return false;
     }
 
     public Lokalita getLokalita() {
