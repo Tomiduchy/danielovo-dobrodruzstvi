@@ -21,7 +21,8 @@ import java.util.stream.Collectors;
  * jen změnou souboru src/main/resources/lokality.csv.
  *
  * Formát jednoho řádku:
- * <pre>id;název;počet sektorů;východy vpřed;východy zpět;text při odchodu vpřed</pre>
+ * <pre>id;název;počet sektorů;východy vpřed;východy zpět;text při odchodu vpřed;popis</pre>
+ * Poslední dva sloupce jsou nepovinné.
  * Prázdné řádky a řádky začínající znakem # se přeskakují.
  */
 public class NacitacMapy {
@@ -113,6 +114,15 @@ public class NacitacMapy {
                 lokalita.pridejVychodZpet(cil);
             }
         }
+
+        // 4) Zkontrolujeme, že se hráč dostane do všech lokalit – jinak je v datech chyba
+        List<Lokalita> nedosazitelne = mapa.getNedosazitelneLokality();
+        if (!nedosazitelne.isEmpty()) {
+            String nazvy = nedosazitelne.stream()
+                    .map(Lokalita::getNazev)
+                    .collect(Collectors.joining(", "));
+            throw new ChybaDatException("Do těchto lokalit se nedá dostat: " + nazvy);
+        }
         return mapa;
     }
 
@@ -122,7 +132,9 @@ public class NacitacMapy {
     private Lokalita vytvorLokalitu(String[] sloupce, String radek) throws ChybaDatException {
         String id = sloupce[0].trim();
         String nazev = sloupce[1].trim();
+        // nepovinné sloupce – když v řádku chybí, použije se prázdný text
         String textPrechodu = sloupce.length > 5 ? sloupce[5].trim() : "";
+        String popis = sloupce.length > 6 ? sloupce[6].trim() : "";
 
         int pocetSektoru;
         try {
@@ -132,7 +144,7 @@ public class NacitacMapy {
         }
 
         try {
-            return new Lokalita(id, nazev, pocetSektoru, textPrechodu);
+            return new Lokalita(id, nazev, pocetSektoru, textPrechodu, popis);
         } catch (IllegalArgumentException e) {
             // konstruktor Lokalita sám kontroluje hodnoty – jeho chybu převedeme na chybu dat
             throw new ChybaDatException("Chybná lokalita na řádku '" + radek + "': " + e.getMessage(), e);

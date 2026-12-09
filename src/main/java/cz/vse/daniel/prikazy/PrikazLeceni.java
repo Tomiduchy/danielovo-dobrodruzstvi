@@ -21,6 +21,11 @@ public class PrikazLeceni implements Prikaz {
     }
 
     @Override
+    public String getPopis() {
+        return "vypiješ jedno pivo a vyléčíš se";
+    }
+
+    @Override
     public String proved(String[] parametry) {
         Hrac hrac = hra.getHrac();
 

@@ -139,6 +139,21 @@ public class Hrac {
         return false;
     }
 
+    /**
+     * Přímo nastaví polohu hráče – používá se při načítání uložené hry.
+     *
+     * @param lokalita nová lokalita
+     * @param sektor   číslo sektoru (1 až počet sektorů lokality)
+     * @throws IllegalArgumentException když sektor v lokalitě neexistuje
+     */
+    public void nastavPolohu(Lokalita lokalita, int sektor) {
+        if (sektor < 1 || sektor > lokalita.getPocetSektoru()) {
+            throw new IllegalArgumentException("Sektor " + sektor + " v lokalitě " + lokalita.getNazev() + " neexistuje.");
+        }
+        this.lokalita = lokalita;
+        this.sektor = sektor;
+    }
+
     public Lokalita getLokalita() {
         return lokalita;
     }

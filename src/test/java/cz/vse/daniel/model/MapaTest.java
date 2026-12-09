@@ -56,4 +56,25 @@ class MapaTest {
 
         assertThrows(IllegalArgumentException.class, () -> novaMapa.pridejLokalitu(new Lokalita("les", "Jiný les", 2)));
     }
+
+    @Test
+    void vsechnyLokalityHryJsouDosazitelne() {
+        assertEquals(5, mapa.getDosazitelneLokality().size());
+        assertTrue(mapa.getNedosazitelneLokality().isEmpty());
+    }
+
+    @Test
+    void odpojenaLokalitaJeNedosazitelna() {
+        Mapa novaMapa = new Mapa();
+        Lokalita a = new Lokalita("a", "A", 1);
+        Lokalita b = new Lokalita("b", "B", 1);
+        Lokalita ostrov = new Lokalita("ostrov", "Ostrov", 1);
+        a.pridejVychodVpred(b);
+        novaMapa.pridejLokalitu(a);
+        novaMapa.pridejLokalitu(b);
+        novaMapa.pridejLokalitu(ostrov);
+
+        assertEquals(1, novaMapa.getNedosazitelneLokality().size());
+        assertSame(ostrov, novaMapa.getNedosazitelneLokality().get(0));
+    }
 }

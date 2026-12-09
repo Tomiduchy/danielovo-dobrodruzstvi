@@ -136,6 +136,8 @@ class HraTest {
         assertTrue(odpoved.contains("Přešel jsi do lokality Les."));
         // text přechodu z lokality.csv
         assertTrue(odpoved.contains("Vyrazíš z pozemku"));
+        // popis nové lokality
+        assertTrue(odpoved.contains("Starý smíšený les."));
         assertEquals("les", hra.getHrac().getLokalita().getId());
         assertEquals(1, hra.getHrac().getSektor());
     }
@@ -176,5 +178,71 @@ class HraTest {
 
         assertTrue(odpoved.contains("se odsud nedostaneš"));
         assertEquals("pozemek", hra.getHrac().getLokalita().getId());
+    }
+
+    @Test
+    void napovedaVypiseVsechnyPrikazy() {
+        String odpoved = hra.zpracujPrikaz("napoveda");
+
+        assertTrue(odpoved.contains("status – "));
+        assertTrue(odpoved.contains("jit_dal – "));
+        assertTrue(odpoved.contains("prejit – "));
+        assertTrue(odpoved.contains("leceni – "));
+    }
+
+    @Test
+    void kazdyPrikazMaPopis() {
+        // Projdeme všechny nabídky a ověříme, že žádný příkaz nemá prázdný popis
+        for (Menu nabidka : Menu.values()) {
+            hra.getPrikazy(nabidka).forEach(prikaz ->
+                    assertFalse(prikaz.getPopis().isBlank(), "Příkaz " + prikaz.getNazev() + " nemá popis"));
+        }
+    }
+
+    @Test
+    void neznamyPrikazOdkazujeNaNapovedu() {
+        String odpoved = hra.zpracujPrikaz("skakat");
+        assertTrue(odpoved.contains("napoveda"));
+    }
+
+    /** Pomocná metoda – dojde na konec lokality a přejde do další. Vrátí odpověď hry. */
+    private String prejdiDoDalsiLokality() {
+        dojdiNaKonecLokality();
+        hra.zpracujPrikaz("akce");
+        return hra.zpracujPrikaz("prejit");
+    }
+
+    @Test
+    void celaCestaPoMapeAzRogalemDomu() {
+        // Pozemek -> Les -> Obchod -> Vojenský tábor -> Hustý les -> (rogalo) -> Pozemek
+        prejdiDoDalsiLokality();
+        assertEquals("les", hra.getHrac().getLokalita().getId());
+
+        prejdiDoDalsiLokality();
+        assertEquals("obchod", hra.getHrac().getLokalita().getId());
+
+        prejdiDoDalsiLokality();
+        assertEquals("tabor", hra.getHrac().getLokalita().getId());
+
+        prejdiDoDalsiLokality();
+        assertEquals("husty_les", hra.getHrac().getLokalita().getId());
+
+        String odpoved = prejdiDoDalsiLokality();
+        assertTrue(odpoved.contains("rogalo"));
+        assertEquals("pozemek", hra.getHrac().getLokalita().getId());
+        assertEquals(1, hra.getHrac().getSektor());
+    }
+
+    @Test
+    void zTaboraSeDaVratitDoObchodu() {
+        prejdiDoDalsiLokality();   // les
+        prejdiDoDalsiLokality();   // obchod
+        prejdiDoDalsiLokality();   // tábor, sektor 1
+
+        hra.zpracujPrikaz("akce");
+        hra.zpracujPrikaz("prejit obchod");
+
+        assertEquals("obchod", hra.getHrac().getLokalita().getId());
+        assertEquals(3, hra.getHrac().getSektor());   // obchod má 3 sektory, vracíme se na jeho konec
     }
 }

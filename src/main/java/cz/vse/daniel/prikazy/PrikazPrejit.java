@@ -28,6 +28,11 @@ public class PrikazPrejit implements Prikaz {
         return "prejit";
     }
 
+    @Override
+    public String getPopis() {
+        return "přejdeš do jiné lokality (jde jen z prvního nebo posledního sektoru)";
+    }
+
     /** Příkaz se nabízí jen tam, odkud nějaká cesta do jiné lokality vede. */
     @Override
     public boolean jeDostupny() {
@@ -73,6 +78,10 @@ public class PrikazPrejit implements Prikaz {
         // Při cestě vpřed vypíšeme i text přechodu z dat (např. let na rogalu)
         if (jdeVpred && !odkud.getTextPrechodu().isEmpty()) {
             vysledek = odkud.getTextPrechodu() + "\n" + vysledek;
+        }
+        // Po příchodu hráči popíšeme, kde se ocitl
+        if (!cil.getPopis().isEmpty()) {
+            vysledek = vysledek + "\n" + cil.getPopis();
         }
         return vysledek;
     }

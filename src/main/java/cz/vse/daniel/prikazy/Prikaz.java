@@ -17,6 +17,11 @@ public interface Prikaz {
     String getNazev();
 
     /**
+     * @return krátký popis příkazu pro nápovědu (např. "vypíše tvé zdraví, lokalitu a sektor")
+     */
+    String getPopis();
+
+    /**
      * Provede příkaz.
      *
      * @param parametry další slova, která hráč napsal za názvem příkazu (může být prázdné pole)

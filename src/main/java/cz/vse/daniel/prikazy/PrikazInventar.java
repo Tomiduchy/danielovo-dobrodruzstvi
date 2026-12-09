@@ -21,6 +21,11 @@ public class PrikazInventar implements Prikaz {
     }
 
     @Override
+    public String getPopis() {
+        return "vypíše, co máš v inventáři";
+    }
+
+    @Override
     public String proved(String[] parametry) {
         hra.setMenu(Menu.INVENTAR);
         return "V inventáři máš: " + hra.getHrac().getInventar().getPopis();

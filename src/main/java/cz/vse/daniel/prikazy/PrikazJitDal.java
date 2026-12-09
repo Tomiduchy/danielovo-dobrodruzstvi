@@ -19,6 +19,11 @@ public class PrikazJitDal implements Prikaz {
         return "jit_dal";
     }
 
+    @Override
+    public String getPopis() {
+        return "postoupíš o jeden sektor dál";
+    }
+
     /** Dál jde jít jen tehdy, když hráč ještě není v posledním sektoru. */
     @Override
     public boolean jeDostupny() {
