@@ -42,6 +42,20 @@ class NacitacMapyTest {
     }
 
     @Test
+    void nacteniPopisuLokality() throws ChybaDatException {
+        Mapa mapa = nactiZTextu("a;A;2;;;;Krásná louka.\n");
+
+        assertEquals("Krásná louka.", mapa.getLokalita("a").orElseThrow().getPopis());
+    }
+
+    @Test
+    void popisJeNepovinny() throws ChybaDatException {
+        Mapa mapa = nactiZTextu("a;A;2;;\n");
+
+        assertEquals("", mapa.getLokalita("a").orElseThrow().getPopis());
+    }
+
+    @Test
     void viceVychoduOddelenychCarkou() throws ChybaDatException {
         Mapa mapa = nactiZTextu("a;A;1;b, c;\nb;B;1;;\nc;C;1;;\n");
 

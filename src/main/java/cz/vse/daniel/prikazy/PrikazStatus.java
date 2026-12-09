@@ -30,6 +30,13 @@ public class PrikazStatus implements Prikaz {
         // Formát výpisu podle ukázky v GDD
         return "Zdraví: " + hrac.getZdravi() + "/" + Hrac.MAX_ZDRAVI + "\n"
                 + "Lokace: " + hrac.getLokalita().getNazev() + "\n"
-                + "Sektor: " + hrac.getSektor() + " z " + hrac.getLokalita().getPocetSektoru();
+                + "Sektor: " + hrac.getSektor() + " z " + hrac.getLokalita().getPocetSektoru()
+                + popisLokality(hrac);
+    }
+
+    /** Vrátí popis lokality na novém řádku, nebo prázdný text, když lokalita popis nemá. */
+    private String popisLokality(Hrac hrac) {
+        String popis = hrac.getLokalita().getPopis();
+        return popis.isEmpty() ? "" : "\n" + popis;
     }
 }

@@ -33,6 +33,9 @@ public class Lokalita {
     /** Text, který se vypíše, když hráč z lokality odchází východem vpřed (může být prázdný). */
     private final String textPrechodu;
 
+    /** Popis lokality, který se vypíše, když do ní hráč vstoupí (může být prázdný). */
+    private final String popis;
+
     /** Lokality, do kterých se dá jít z posledního sektoru. */
     private final List<Lokalita> vychodyVpred = new ArrayList<>();
 
@@ -61,6 +64,20 @@ public class Lokalita {
      * @throws IllegalArgumentException když jsou parametry neplatné
      */
     public Lokalita(String id, String nazev, int pocetSektoru, String textPrechodu) {
+        this(id, nazev, pocetSektoru, textPrechodu, "");
+    }
+
+    /**
+     * Vytvoří novou lokalitu se všemi texty, zatím bez východů.
+     *
+     * @param id           identifikátor lokality (nesmí být prázdný)
+     * @param nazev        název zobrazovaný hráči (nesmí být prázdný)
+     * @param pocetSektoru počet sektorů (musí být alespoň 1)
+     * @param textPrechodu text při odchodu vpřed (null se bere jako prázdný text)
+     * @param popis        popis lokality při vstupu (null se bere jako prázdný text)
+     * @throws IllegalArgumentException když jsou parametry neplatné
+     */
+    public Lokalita(String id, String nazev, int pocetSektoru, String textPrechodu, String popis) {
         // Kontrola vstupů – lokalita bez jména nebo bez sektorů nedává smysl
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Id lokality nesmí být prázdné.");
@@ -75,6 +92,7 @@ public class Lokalita {
         this.nazev = nazev;
         this.pocetSektoru = pocetSektoru;
         this.textPrechodu = textPrechodu == null ? "" : textPrechodu;
+        this.popis = popis == null ? "" : popis;
     }
 
     /**
@@ -109,6 +127,10 @@ public class Lokalita {
 
     public String getTextPrechodu() {
         return textPrechodu;
+    }
+
+    public String getPopis() {
+        return popis;
     }
 
     /**

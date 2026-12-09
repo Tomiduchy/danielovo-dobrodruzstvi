@@ -136,6 +136,8 @@ class HraTest {
         assertTrue(odpoved.contains("Přešel jsi do lokality Les."));
         // text přechodu z lokality.csv
         assertTrue(odpoved.contains("Vyrazíš z pozemku"));
+        // popis nové lokality
+        assertTrue(odpoved.contains("Starý smíšený les."));
         assertEquals("les", hra.getHrac().getLokalita().getId());
         assertEquals(1, hra.getHrac().getSektor());
     }

@@ -79,6 +79,10 @@ public class PrikazPrejit implements Prikaz {
         if (jdeVpred && !odkud.getTextPrechodu().isEmpty()) {
             vysledek = odkud.getTextPrechodu() + "\n" + vysledek;
         }
+        // Po příchodu hráči popíšeme, kde se ocitl
+        if (!cil.getPopis().isEmpty()) {
+            vysledek = vysledek + "\n" + cil.getPopis();
+        }
         return vysledek;
     }
 
