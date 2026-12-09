@@ -19,6 +19,11 @@ public class PrikazJitZpet implements Prikaz {
         return "jit_zpet";
     }
 
+    @Override
+    public String getPopis() {
+        return "vrátíš se o jeden sektor zpět";
+    }
+
     /** Zpět jde jít jen tehdy, když hráč není v prvním sektoru. */
     @Override
     public boolean jeDostupny() {

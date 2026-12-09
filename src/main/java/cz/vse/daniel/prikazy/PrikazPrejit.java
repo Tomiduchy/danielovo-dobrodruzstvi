@@ -28,6 +28,11 @@ public class PrikazPrejit implements Prikaz {
         return "prejit";
     }
 
+    @Override
+    public String getPopis() {
+        return "přejdeš do jiné lokality (jde jen z prvního nebo posledního sektoru)";
+    }
+
     /** Příkaz se nabízí jen tam, odkud nějaká cesta do jiné lokality vede. */
     @Override
     public boolean jeDostupny() {

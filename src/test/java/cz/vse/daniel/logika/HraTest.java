@@ -177,4 +177,29 @@ class HraTest {
         assertTrue(odpoved.contains("se odsud nedostaneš"));
         assertEquals("pozemek", hra.getHrac().getLokalita().getId());
     }
+
+    @Test
+    void napovedaVypiseVsechnyPrikazy() {
+        String odpoved = hra.zpracujPrikaz("napoveda");
+
+        assertTrue(odpoved.contains("status – "));
+        assertTrue(odpoved.contains("jit_dal – "));
+        assertTrue(odpoved.contains("prejit – "));
+        assertTrue(odpoved.contains("leceni – "));
+    }
+
+    @Test
+    void kazdyPrikazMaPopis() {
+        // Projdeme všechny nabídky a ověříme, že žádný příkaz nemá prázdný popis
+        for (Menu nabidka : Menu.values()) {
+            hra.getPrikazy(nabidka).forEach(prikaz ->
+                    assertFalse(prikaz.getPopis().isBlank(), "Příkaz " + prikaz.getNazev() + " nemá popis"));
+        }
+    }
+
+    @Test
+    void neznamyPrikazOdkazujeNaNapovedu() {
+        String odpoved = hra.zpracujPrikaz("skakat");
+        assertTrue(odpoved.contains("napoveda"));
+    }
 }

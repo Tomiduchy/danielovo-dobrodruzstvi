@@ -20,6 +20,11 @@ public class PrikazStatus implements Prikaz {
     }
 
     @Override
+    public String getPopis() {
+        return "vypíše tvé zdraví, lokalitu a sektor";
+    }
+
+    @Override
     public String proved(String[] parametry) {
         Hrac hrac = hra.getHrac();
         // Formát výpisu podle ukázky v GDD

@@ -1,5 +1,6 @@
 package cz.vse.daniel.logika;
 
+import cz.vse.daniel.data.SpravceUlozeni;
 import cz.vse.daniel.model.Hrac;
 import cz.vse.daniel.model.Mapa;
 import cz.vse.daniel.prikazy.Prikaz;
@@ -9,11 +10,16 @@ import cz.vse.daniel.prikazy.PrikazJitDal;
 import cz.vse.daniel.prikazy.PrikazJitZpet;
 import cz.vse.daniel.prikazy.PrikazKonec;
 import cz.vse.daniel.prikazy.PrikazLeceni;
+import cz.vse.daniel.prikazy.PrikazNacist;
+import cz.vse.daniel.prikazy.PrikazNapoveda;
 import cz.vse.daniel.prikazy.PrikazPrejit;
 import cz.vse.daniel.prikazy.PrikazStatus;
+import cz.vse.daniel.prikazy.PrikazUlozit;
 import cz.vse.daniel.prikazy.PrikazVratit;
 
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -33,6 +39,9 @@ public final class Hra {
     private final Mapa mapa;
     private final Hrac hrac;
 
+    /** Stará se o uložení a načtení rozehrané hry. */
+    private final SpravceUlozeni spravceUlozeni;
+
     /** Nabídka, ve které se hráč právě nachází. */
     private Menu menu = Menu.HLAVNI;
 
@@ -46,12 +55,24 @@ public final class Hra {
     private final Map<Menu, Map<String, Prikaz>> prikazy = new EnumMap<>(Menu.class);
 
     /**
-     * Vytvoří novou hru. Hráč začíná ve startovní lokalitě mapy.
+     * Vytvoří novou hru, která ukládá do výchozího souboru.
+     * Hráč začíná ve startovní lokalitě mapy.
      *
      * @param mapa mapa herního světa
      */
     public Hra(Mapa mapa) {
+        this(mapa, new SpravceUlozeni());
+    }
+
+    /**
+     * Vytvoří novou hru se zadaným správcem ukládání (testy tak mohou ukládat do dočasné složky).
+     *
+     * @param mapa           mapa herního světa
+     * @param spravceUlozeni správce ukládání hry
+     */
+    public Hra(Mapa mapa, SpravceUlozeni spravceUlozeni) {
         this.mapa = mapa;
+        this.spravceUlozeni = spravceUlozeni;
         this.hrac = new Hrac(mapa.getStartovniLokalita());
         registrujPrikazy();
     }
@@ -71,6 +92,9 @@ public final class Hra {
         pridejPrikaz(Menu.HLAVNI, new PrikazStatus(this));
         pridejPrikaz(Menu.HLAVNI, new PrikazInventar(this));
         pridejPrikaz(Menu.HLAVNI, new PrikazAkce(this));
+        pridejPrikaz(Menu.HLAVNI, new PrikazUlozit(this));
+        pridejPrikaz(Menu.HLAVNI, new PrikazNacist(this));
+        pridejPrikaz(Menu.HLAVNI, new PrikazNapoveda(this));
         pridejPrikaz(Menu.HLAVNI, new PrikazKonec(this));
 
         // Nabídka akcí
@@ -96,6 +120,9 @@ public final class Hra {
                 + "Probudíš se a abys zahnal hlad, skočíš pro jídlo do lednice.\n"
                 + "Zjistíš, že lednice je kompletně prázdná, tudíž popadneš svoji nabroušenou kukri\n"
                 + "a vydáš se do obchodu jídlo nakrást.\n\n"
+                + (spravceUlozeni.existujeUlozenaHra()
+                    ? "Máš uloženou rozehranou hru – načteš ji příkazem nacist.\n\n"
+                    : "")
                 + getNabidka();
     }
 
@@ -117,7 +144,8 @@ public final class Hra {
 
         Prikaz prikaz = prikazy.get(menu).get(nazev);
         if (prikaz == null) {
-            return "Tomuhle příkazu nerozumím.\n" + getNabidka();
+            return "Tomuhle příkazu nerozumím. Seznam všech příkazů vypíše příkaz napoveda "
+                    + "(v hlavní nabídce).\n" + getNabidka();
         }
         if (!prikaz.jeDostupny()) {
             return "Tohle teď udělat nemůžeš.\n" + getNabidka();
@@ -153,12 +181,24 @@ public final class Hra {
         return menu.getVyzva() + ": " + nazvy;
     }
 
+    /**
+     * @param nabidka nabídka, jejíž příkazy chceme
+     * @return všechny příkazy dané nabídky (jen pro čtení) – používá je nápověda
+     */
+    public Collection<Prikaz> getPrikazy(Menu nabidka) {
+        return Collections.unmodifiableCollection(prikazy.get(nabidka).values());
+    }
+
     public Mapa getMapa() {
         return mapa;
     }
 
     public Hrac getHrac() {
         return hrac;
+    }
+
+    public SpravceUlozeni getSpravceUlozeni() {
+        return spravceUlozeni;
     }
 
     public Menu getMenu() {
