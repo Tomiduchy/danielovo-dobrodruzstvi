@@ -12,7 +12,7 @@
     <!-- Identifikace projektu -->
     <groupId>cz.vse.daniel</groupId>
     <artifactId>danielovo-dobrodruzstvi</artifactId>
-    <version>0.1.0</version>
+    <version>1.0.0</version>
     <packaging>jar</packaging>
 
     <name>Danielovo Dobrodružství</name>
