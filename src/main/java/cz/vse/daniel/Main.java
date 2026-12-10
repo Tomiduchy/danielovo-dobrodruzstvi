@@ -1,5 +1,7 @@
 package cz.vse.daniel;
 
+import cz.vse.daniel.data.ChybaDatException;
+import cz.vse.daniel.data.NacitacMapy;
 import cz.vse.daniel.logika.Hra;
 import cz.vse.daniel.model.Mapa;
 
@@ -20,7 +22,16 @@ public class Main {
      * @param args argumenty z příkazové řádky (hra je nepoužívá)
      */
     public static void main(String[] args) {
-        Hra hra = new Hra(Mapa.vytvorVychoziMapu());
+        // Nejdřív načteme mapu ze souboru. Když se to nepovede, hra nemůže běžet.
+        Mapa mapa;
+        try {
+            mapa = NacitacMapy.nactiVychoziMapu();
+        } catch (ChybaDatException e) {
+            System.err.println("Hru nejde spustit – chyba v datech mapy: " + e.getMessage());
+            return;
+        }
+
+        Hra hra = new Hra(mapa);
         System.out.println(hra.getUvod());
 
         // try-with-resources: Scanner se po skončení bloku sám zavře

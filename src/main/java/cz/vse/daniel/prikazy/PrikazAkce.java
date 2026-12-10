@@ -21,6 +21,11 @@ public class PrikazAkce implements Prikaz {
     }
 
     @Override
+    public String getPopis() {
+        return "zobrazí možné akce (pohyb mezi sektory a lokalitami)";
+    }
+
+    @Override
     public String proved(String[] parametry) {
         hra.setMenu(Menu.AKCE);
         return "";  // nic dalšího nevypisujeme, hra hned ukáže nabídku akcí

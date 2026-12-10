@@ -19,6 +19,11 @@ public class PrikazKonec implements Prikaz {
     }
 
     @Override
+    public String getPopis() {
+        return "ukončí hru";
+    }
+
+    @Override
     public String proved(String[] parametry) {
         hra.ukonci();
         return "Hra byla ukončena. Díky za hraní!";

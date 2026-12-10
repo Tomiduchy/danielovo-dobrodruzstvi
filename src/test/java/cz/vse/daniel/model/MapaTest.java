@@ -1,31 +1,35 @@
 package cz.vse.daniel.model;
 
+import cz.vse.daniel.data.NacitacMapy;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Testy třídy {@link Mapa}.
+ * Testy třídy {@link Mapa} – zkoušíme je na skutečné mapě hry načtené ze souboru lokality.csv.
  */
 class MapaTest {
 
-    @Test
-    void vychoziMapaMaPetLokalit() {
-        Mapa mapa = Mapa.vytvorVychoziMapu();
+    private Mapa mapa;
 
+    @BeforeEach
+    void nactiMapu() throws Exception {
+        mapa = NacitacMapy.nactiVychoziMapu();
+    }
+
+    @Test
+    void mapaMaPetLokalit() {
         assertEquals(5, mapa.getLokality().size());
     }
 
     @Test
     void hraZacinaNaDanielovePozemku() {
-        Mapa mapa = Mapa.vytvorVychoziMapu();
-
         assertEquals("pozemek", mapa.getStartovniLokalita().getId());
     }
 
     @Test
     void zObchoduNejdeZpetDoLesa() {
-        Mapa mapa = Mapa.vytvorVychoziMapu();
         Lokalita obchod = mapa.getLokalita("obchod").orElseThrow();
 
         // Podle GDD vstup do obchodu zablokuje cestu zpět do lesa
@@ -34,24 +38,43 @@ class MapaTest {
 
     @Test
     void zHustehoLesaVedeRogaloDomu() {
-        Mapa mapa = Mapa.vytvorVychoziMapu();
         Lokalita hustyLes = mapa.getLokalita("husty_les").orElseThrow();
 
         assertTrue(hustyLes.getVychodyVpred().contains(mapa.getStartovniLokalita()));
+        assertTrue(hustyLes.getTextPrechodu().contains("rogalo"));
     }
 
     @Test
     void neexistujiciLokalitaVraciPrazdnyOptional() {
-        Mapa mapa = Mapa.vytvorVychoziMapu();
-
         assertTrue(mapa.getLokalita("mesic").isEmpty());
     }
 
     @Test
     void dveLokalitySeStejnymIdNejdePridat() {
-        Mapa mapa = new Mapa();
-        mapa.pridejLokalitu(new Lokalita("les", "Les", 4));
+        Mapa novaMapa = new Mapa();
+        novaMapa.pridejLokalitu(new Lokalita("les", "Les", 4));
 
-        assertThrows(IllegalArgumentException.class, () -> mapa.pridejLokalitu(new Lokalita("les", "Jiný les", 2)));
+        assertThrows(IllegalArgumentException.class, () -> novaMapa.pridejLokalitu(new Lokalita("les", "Jiný les", 2)));
+    }
+
+    @Test
+    void vsechnyLokalityHryJsouDosazitelne() {
+        assertEquals(5, mapa.getDosazitelneLokality().size());
+        assertTrue(mapa.getNedosazitelneLokality().isEmpty());
+    }
+
+    @Test
+    void odpojenaLokalitaJeNedosazitelna() {
+        Mapa novaMapa = new Mapa();
+        Lokalita a = new Lokalita("a", "A", 1);
+        Lokalita b = new Lokalita("b", "B", 1);
+        Lokalita ostrov = new Lokalita("ostrov", "Ostrov", 1);
+        a.pridejVychodVpred(b);
+        novaMapa.pridejLokalitu(a);
+        novaMapa.pridejLokalitu(b);
+        novaMapa.pridejLokalitu(ostrov);
+
+        assertEquals(1, novaMapa.getNedosazitelneLokality().size());
+        assertSame(ostrov, novaMapa.getNedosazitelneLokality().get(0));
     }
 }

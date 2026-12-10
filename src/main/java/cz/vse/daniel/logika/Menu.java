@@ -9,18 +9,26 @@ package cz.vse.daniel.logika;
  */
 public enum Menu {
 
-    HLAVNI("Dostupné činnosti"),
-    AKCE("Zvol akci"),
-    INVENTAR("Zvol činnost");
+    HLAVNI("Dostupné činnosti", "Hlavní nabídka"),
+    AKCE("Zvol akci", "Po příkazu akce"),
+    INVENTAR("Zvol činnost", "Po příkazu inventar");
 
     /** Text, kterým začíná výpis nabídky, např. "Zvol akci: jit_dal, vratit". */
     private final String vyzva;
 
-    Menu(String vyzva) {
+    /** Nadpis nabídky v nápovědě. */
+    private final String nadpis;
+
+    Menu(String vyzva, String nadpis) {
         this.vyzva = vyzva;
+        this.nadpis = nadpis;
     }
 
     public String getVyzva() {
         return vyzva;
+    }
+
+    public String getNadpis() {
+        return nadpis;
     }
 }

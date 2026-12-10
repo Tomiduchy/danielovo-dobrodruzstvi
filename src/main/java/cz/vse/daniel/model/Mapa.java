@@ -1,10 +1,17 @@
 package cz.vse.daniel.model;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Mapa herního světa – drží všechny lokality a ví, ve které hra začíná.
@@ -12,6 +19,8 @@ import java.util.Optional;
  * Lokality jsou uložené v mapě (HashMap), kde klíčem je id lokality.
  * Díky tomu jde lokalitu rychle najít podle id.
  * Používáme LinkedHashMap, aby lokality zůstaly v pořadí, v jakém byly přidány.
+ *
+ * Samotná data mapy se načítají ze souboru – viz {@code cz.vse.daniel.data.NacitacMapy}.
  */
 public class Mapa {
 
@@ -57,39 +66,46 @@ public class Mapa {
     }
 
     /**
-     * Vytvoří mapu hry podle GDD:
-     * <pre>
-     * Danielův pozemek &lt;-&gt; Les -&gt; Obchod &lt;-&gt; Vojenský tábor &lt;-&gt; Hustý les -&gt; (rogalo) -&gt; Danielův pozemek
-     * </pre>
-     * Šipka "-&gt;" je cesta jen jedním směrem, "&lt;-&gt;" je cesta oběma směry.
+     * Zjistí, do kterých lokalit se dá ze startovní lokality vůbec dostat.
      *
-     * @return hotová mapa se všemi lokalitami a východy
+     * Používá algoritmus prohledávání do šířky (BFS): začneme ve startovní lokalitě,
+     * postupně procházíme všechny její východy, pak východy sousedů atd.
+     * Množina (HashSet) navštívených lokalit zajistí, že žádnou nenavštívíme dvakrát.
+     *
+     * @return množina dosažitelných lokalit (včetně startovní)
      */
-    public static Mapa vytvorVychoziMapu() {
-        // 1) Vytvoříme lokality (id, název, počet sektorů)
-        Lokalita pozemek = new Lokalita("pozemek", "Danielův pozemek", 5);
-        Lokalita les = new Lokalita("les", "Les", 4);
-        Lokalita obchod = new Lokalita("obchod", "Obchod", 3);
-        Lokalita tabor = new Lokalita("tabor", "Vojenský tábor", 4);
-        Lokalita hustyLes = new Lokalita("husty_les", "Hustý les", 5);
+    public Set<Lokalita> getDosazitelneLokality() {
+        Set<Lokalita> navstivene = new HashSet<>();
+        if (startovniLokalita == null) {
+            return navstivene;
+        }
+        Deque<Lokalita> fronta = new ArrayDeque<>();   // lokality, které ještě musíme projít
+        fronta.add(startovniLokalita);
+        navstivene.add(startovniLokalita);
 
-        // 2) Propojíme je východy
-        pozemek.pridejVychodVpred(les);      // pozemek -> les
-        les.pridejVychodZpet(pozemek);       // les -> zpět na pozemek
-        les.pridejVychodVpred(obchod);       // les -> obchod (zpět už to nejde)
-        obchod.pridejVychodVpred(tabor);     // obchod -> tábor
-        tabor.pridejVychodZpet(obchod);      // tábor -> zpět do obchodu
-        tabor.pridejVychodVpred(hustyLes);   // tábor -> hustý les
-        hustyLes.pridejVychodZpet(tabor);    // hustý les -> zpět do tábora
-        hustyLes.pridejVychodVpred(pozemek); // hustý les -> rogalem domů
+        while (!fronta.isEmpty()) {
+            Lokalita aktualni = fronta.poll();
+            // Sousedé jsou všechny lokality, kam vede východ vpřed nebo zpět
+            List<Lokalita> sousede = new ArrayList<>(aktualni.getVychodyVpred());
+            sousede.addAll(aktualni.getVychodyZpet());
+            for (Lokalita soused : sousede) {
+                if (navstivene.add(soused)) {   // add vrátí true, jen když tam lokalita ještě nebyla
+                    fronta.add(soused);
+                }
+            }
+        }
+        return navstivene;
+    }
 
-        // 3) Vložíme je do mapy – pozemek první, takže je startovní
-        Mapa mapa = new Mapa();
-        mapa.pridejLokalitu(pozemek);
-        mapa.pridejLokalitu(les);
-        mapa.pridejLokalitu(obchod);
-        mapa.pridejLokalitu(tabor);
-        mapa.pridejLokalitu(hustyLes);
-        return mapa;
+    /**
+     * @return lokality, do kterých se ze startu nedá dostat, seřazené podle názvu
+     *         (v dobře navržené mapě je seznam prázdný)
+     */
+    public List<Lokalita> getNedosazitelneLokality() {
+        Set<Lokalita> dosazitelne = getDosazitelneLokality();
+        return lokality.values().stream()
+                .filter(lokalita -> !dosazitelne.contains(lokalita))
+                .sorted((a, b) -> a.getNazev().compareTo(b.getNazev()))
+                .collect(Collectors.toList());
     }
 }

@@ -21,6 +21,11 @@ public class PrikazVratit implements Prikaz {
     }
 
     @Override
+    public String getPopis() {
+        return "vrátíš se na výběr činností";
+    }
+
+    @Override
     public String proved(String[] parametry) {
         hra.setMenu(Menu.HLAVNI);
         return "";
