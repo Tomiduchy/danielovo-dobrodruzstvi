@@ -1,0 +1,14 @@
+# Postavy (NPC) hry Danielovo Dobrodružství – podle kapitoly 5 v GDD
+# Formát řádku: id;jméno;druh;zdraví;útok;dosah;předměty;šance krádeže v %;dialog
+# - druh: NEPRITEL, BOSS, ZEBRAK (žebrá o předměty), OBCHODNIK (vyměňuje předměty, dá se okrást)
+# - dosah: na jakou vzdálenost může NPC v souboji útočit (1 = jen zblízka, víc = vrhací nože)
+# - předměty: u žebráka co chce, u obchodníka co nabízí (názvy z výčtu TypPredmetu, oddělené čárkou)
+# - šance krádeže: jen u obchodníka – s jakou pravděpodobností se ho podaří okrást
+vyberci_dani;Výběrčí daní;NEPRITEL;6;2;1;;0;Daně, Danieli! Zaplať, nebo ti to spočítám jinak.
+ochranka;Ochranka;NEPRITEL;10;3;1;;0;Stůj! Tady se nekrade.
+vojak;Voják;NEPRITEL;14;4;3;;0;Civilista v táboře? Palte!
+bezdomovec;Bezdomovec;ZEBRAK;10;3;1;PIVO,LYSOHLAVKY;0;Kámo, nemáš pivo nebo nějaký houby?
+nomad;Nomád;OBCHODNIK;10;3;1;PIVO,VRHACI_NUZ,LYSOHLAVKY;50;Mám zboží, ty máš zboží. Vyměníme?
+renegat;Renegát;OBCHODNIK;14;4;3;PIVO,VRHACI_NUZ,LYSOHLAVKY,TRUBKOVA_BOMBA;30;Něco za něco. A žádný triky.
+manazer;Manažer;BOSS;20;4;1;;0;Tohle je můj obchod. Odsud s ničím neodejdeš.
+predator;Predátor;BOSS;28;5;1;;0;Z houští se ozve hluboké vrčení…
