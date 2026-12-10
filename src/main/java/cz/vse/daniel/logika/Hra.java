@@ -3,8 +3,10 @@ package cz.vse.daniel.logika;
 import cz.vse.daniel.data.SpravceUlozeni;
 import cz.vse.daniel.model.Hrac;
 import cz.vse.daniel.model.Mapa;
+import cz.vse.daniel.model.npc.Npc;
 import cz.vse.daniel.prikazy.Prikaz;
 import cz.vse.daniel.prikazy.PrikazAkce;
+import cz.vse.daniel.prikazy.PrikazBum;
 import cz.vse.daniel.prikazy.PrikazInventar;
 import cz.vse.daniel.prikazy.PrikazJitDal;
 import cz.vse.daniel.prikazy.PrikazJitZpet;
@@ -12,16 +14,23 @@ import cz.vse.daniel.prikazy.PrikazKonec;
 import cz.vse.daniel.prikazy.PrikazLeceni;
 import cz.vse.daniel.prikazy.PrikazNacist;
 import cz.vse.daniel.prikazy.PrikazNapoveda;
+import cz.vse.daniel.prikazy.PrikazPosilit;
 import cz.vse.daniel.prikazy.PrikazPrejit;
 import cz.vse.daniel.prikazy.PrikazStatus;
+import cz.vse.daniel.prikazy.PrikazTah;
+import cz.vse.daniel.prikazy.PrikazUderit;
 import cz.vse.daniel.prikazy.PrikazUlozit;
 import cz.vse.daniel.prikazy.PrikazVratit;
+import cz.vse.daniel.prikazy.PrikazVrhnout;
+import cz.vse.daniel.prikazy.PrikazVyhnout;
+import cz.vse.daniel.prikazy.PrikazVylecit;
 
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -41,6 +50,12 @@ public final class Hra {
 
     /** Stará se o uložení a načtení rozehrané hry. */
     private final SpravceUlozeni spravceUlozeni;
+
+    /** Zdroj náhody (v testech se dá nahradit předvídatelnou verzí). */
+    private final Nahoda nahoda;
+
+    /** Právě probíhající souboj, nebo null, když hráč nebojuje. */
+    private Souboj souboj;
 
     /** Nabídka, ve které se hráč právě nachází. */
     private Menu menu = Menu.HLAVNI;
@@ -71,8 +86,20 @@ public final class Hra {
      * @param spravceUlozeni správce ukládání hry
      */
     public Hra(Mapa mapa, SpravceUlozeni spravceUlozeni) {
+        this(mapa, spravceUlozeni, new NahodaJava());
+    }
+
+    /**
+     * Vytvoří novou hru se zadaným správcem ukládání a zdrojem náhody.
+     *
+     * @param mapa           mapa herního světa
+     * @param spravceUlozeni správce ukládání hry
+     * @param nahoda         zdroj náhody (v testech předvídatelný)
+     */
+    public Hra(Mapa mapa, SpravceUlozeni spravceUlozeni, Nahoda nahoda) {
         this.mapa = mapa;
         this.spravceUlozeni = spravceUlozeni;
+        this.nahoda = nahoda;
         this.hrac = new Hrac(mapa.getStartovniLokalita());
         registrujPrikazy();
     }
@@ -106,6 +133,15 @@ public final class Hra {
         // Nabídka inventáře
         pridejPrikaz(Menu.INVENTAR, new PrikazLeceni(this));
         pridejPrikaz(Menu.INVENTAR, vratit);
+
+        // Souboj – příkazy podle kapitoly 9 v GDD
+        pridejPrikaz(Menu.SOUBOJ, new PrikazUderit(this));
+        pridejPrikaz(Menu.SOUBOJ, new PrikazVrhnout(this));
+        pridejPrikaz(Menu.SOUBOJ, new PrikazBum(this));
+        pridejPrikaz(Menu.SOUBOJ, new PrikazVylecit(this));
+        pridejPrikaz(Menu.SOUBOJ, new PrikazPosilit(this));
+        pridejPrikaz(Menu.SOUBOJ, new PrikazVyhnout(this));
+        pridejPrikaz(Menu.SOUBOJ, new PrikazTah(this));
     }
 
     private void pridejPrikaz(Menu nabidka, Prikaz prikaz) {
@@ -156,8 +192,20 @@ public final class Hra {
 
         // Po provedení příkazu z podnabídky se hráč vrací do hlavní nabídky
         // (stejně jako v ukázce v GDD) – pokud ho příkaz sám nepřepnul jinam.
-        if (menu == menuPredPrikazem && menu != Menu.HLAVNI) {
+        // Souboj je výjimka: v něm hráč zůstává, dokud neskončí.
+        if (menu == menuPredPrikazem && menu != Menu.HLAVNI && menu != Menu.SOUBOJ) {
             menu = Menu.HLAVNI;
+        }
+
+        // Vyhodnocení souboje: prohra ukončí hru, výhra vrátí hráče do hlavní nabídky
+        if (souboj != null) {
+            if (souboj.jeProhrany()) {
+                souboj = null;
+                konec = true;
+            } else if (souboj.jeVyhrany()) {
+                souboj = null;
+                menu = Menu.HLAVNI;
+            }
         }
 
         if (konec) {
@@ -178,7 +226,33 @@ public final class Hra {
                 .filter(Prikaz::jeDostupny)
                 .map(Prikaz::getNazev)
                 .collect(Collectors.joining(", "));
+        if (menu == Menu.SOUBOJ && souboj != null) {
+            // V souboji ukážeme i přehled nepřátel a počet akčních bodů
+            return souboj.getPrehled() + "\n" + menu.getVyzva() + " (akční body: "
+                    + souboj.getAkcniBody() + "): " + nazvy;
+        }
         return menu.getVyzva() + ": " + nazvy;
+    }
+
+    /**
+     * Zahájí souboj se zadanými postavami a přepne hráče do bojové nabídky.
+     *
+     * @param nepratele postavy, se kterými se bojuje
+     * @return text, který se vypíše hráči
+     */
+    public String zahajSouboj(List<Npc> nepratele) {
+        souboj = new Souboj(hrac, nepratele, nahoda);
+        menu = Menu.SOUBOJ;
+        return "Začíná souboj!";
+    }
+
+    /** @return právě probíhající souboj, nebo null */
+    public Souboj getSouboj() {
+        return souboj;
+    }
+
+    public Nahoda getNahoda() {
+        return nahoda;
     }
 
     /**

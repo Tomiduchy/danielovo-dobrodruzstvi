@@ -31,8 +31,14 @@ public abstract class Npc {
     /** Věta, kterou postava řekne při setkání. */
     private final String dialog;
 
-    /** Aktuální zdraví – jediný atribut, který se během hry mění. */
+    /** Aktuální zdraví. */
     private int zdravi;
+
+    /** Vzdálenost od hráče během souboje (nastavuje ji třída Souboj). */
+    private int vzdalenost;
+
+    /** Značka v souboji (A, B, C, ...), kterou hráč píše za příkaz, např. "uderit A". */
+    private String znacka = "";
 
     /**
      * Konstruktor je protected – volají ho jen potomci.
@@ -117,6 +123,23 @@ public abstract class Npc {
 
     public String getDialog() {
         return dialog;
+    }
+
+    public int getVzdalenost() {
+        return vzdalenost;
+    }
+
+    /** Nastaví vzdálenost od hráče (nikdy ne zápornou). */
+    public void setVzdalenost(int vzdalenost) {
+        this.vzdalenost = Math.max(0, vzdalenost);
+    }
+
+    public String getZnacka() {
+        return znacka;
+    }
+
+    public void setZnacka(String znacka) {
+        this.znacka = znacka;
     }
 
     @Override
