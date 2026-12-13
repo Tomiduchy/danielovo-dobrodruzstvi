@@ -2,8 +2,10 @@ package cz.vse.daniel;
 
 import cz.vse.daniel.data.ChybaDatException;
 import cz.vse.daniel.data.NacitacMapy;
+import cz.vse.daniel.data.NacitacNpc;
 import cz.vse.daniel.logika.Hra;
 import cz.vse.daniel.model.Mapa;
+import cz.vse.daniel.model.npc.KatalogNpc;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
@@ -22,16 +24,19 @@ public class Main {
      * @param args argumenty z příkazové řádky (hra je nepoužívá)
      */
     public static void main(String[] args) {
-        // Nejdřív načteme mapu ze souboru. Když se to nepovede, hra nemůže běžet.
+        // Nejdřív načteme mapu a postavy ze souborů. Když se to nepovede, hra nemůže běžet.
         Mapa mapa;
+        KatalogNpc katalog;
         try {
             mapa = NacitacMapy.nactiVychoziMapu();
+            katalog = NacitacNpc.nactiVychoziKatalog();
+            NacitacMapy.zkontrolujNpc(mapa, katalog);
         } catch (ChybaDatException e) {
-            System.err.println("Hru nejde spustit – chyba v datech mapy: " + e.getMessage());
+            System.err.println("Hru nejde spustit – chyba v herních datech: " + e.getMessage());
             return;
         }
 
-        Hra hra = new Hra(mapa);
+        Hra hra = new Hra(mapa, katalog);
         System.out.println(hra.getUvod());
 
         // try-with-resources: Scanner se po skončení bloku sám zavře

@@ -3,6 +3,7 @@ package cz.vse.daniel.logika;
 import cz.vse.daniel.data.SpravceUlozeni;
 import cz.vse.daniel.model.Hrac;
 import cz.vse.daniel.model.Mapa;
+import cz.vse.daniel.model.npc.KatalogNpc;
 import cz.vse.daniel.model.npc.Npc;
 import cz.vse.daniel.prikazy.Prikaz;
 import cz.vse.daniel.prikazy.PrikazAkce;
@@ -15,6 +16,7 @@ import cz.vse.daniel.prikazy.PrikazLeceni;
 import cz.vse.daniel.prikazy.PrikazNacist;
 import cz.vse.daniel.prikazy.PrikazNapoveda;
 import cz.vse.daniel.prikazy.PrikazPosilit;
+import cz.vse.daniel.prikazy.PrikazProzkoumat;
 import cz.vse.daniel.prikazy.PrikazPrejit;
 import cz.vse.daniel.prikazy.PrikazStatus;
 import cz.vse.daniel.prikazy.PrikazTah;
@@ -57,6 +59,12 @@ public final class Hra {
     /** Právě probíhající souboj, nebo null, když hráč nebojuje. */
     private Souboj souboj;
 
+    /** Katalog všech postav ve hře. */
+    private final KatalogNpc katalog;
+
+    /** Setkání s postavami a průzkum sektorů. */
+    private final SpravceSetkani spravceSetkani;
+
     /** Nabídka, ve které se hráč právě nachází. */
     private Menu menu = Menu.HLAVNI;
 
@@ -70,36 +78,31 @@ public final class Hra {
     private final Map<Menu, Map<String, Prikaz>> prikazy = new EnumMap<>(Menu.class);
 
     /**
-     * Vytvoří novou hru, která ukládá do výchozího souboru.
+     * Vytvoří novou hru, která ukládá do výchozího souboru a používá skutečnou náhodu.
      * Hráč začíná ve startovní lokalitě mapy.
      *
-     * @param mapa mapa herního světa
+     * @param mapa    mapa herního světa
+     * @param katalog katalog postav
      */
-    public Hra(Mapa mapa) {
-        this(mapa, new SpravceUlozeni());
+    public Hra(Mapa mapa, KatalogNpc katalog) {
+        this(mapa, katalog, new SpravceUlozeni(), new NahodaJava());
     }
 
     /**
-     * Vytvoří novou hru se zadaným správcem ukládání (testy tak mohou ukládat do dočasné složky).
+     * Vytvoří novou hru se zadaným správcem ukládání a zdrojem náhody
+     * (testy tak mohou ukládat do dočasné složky a mít předvídatelnou náhodu).
      *
      * @param mapa           mapa herního světa
+     * @param katalog        katalog postav
      * @param spravceUlozeni správce ukládání hry
+     * @param nahoda         zdroj náhody
      */
-    public Hra(Mapa mapa, SpravceUlozeni spravceUlozeni) {
-        this(mapa, spravceUlozeni, new NahodaJava());
-    }
-
-    /**
-     * Vytvoří novou hru se zadaným správcem ukládání a zdrojem náhody.
-     *
-     * @param mapa           mapa herního světa
-     * @param spravceUlozeni správce ukládání hry
-     * @param nahoda         zdroj náhody (v testech předvídatelný)
-     */
-    public Hra(Mapa mapa, SpravceUlozeni spravceUlozeni, Nahoda nahoda) {
+    public Hra(Mapa mapa, KatalogNpc katalog, SpravceUlozeni spravceUlozeni, Nahoda nahoda) {
         this.mapa = mapa;
+        this.katalog = katalog;
         this.spravceUlozeni = spravceUlozeni;
         this.nahoda = nahoda;
+        this.spravceSetkani = new SpravceSetkani(katalog, nahoda);
         this.hrac = new Hrac(mapa.getStartovniLokalita());
         registrujPrikazy();
     }
@@ -122,11 +125,13 @@ public final class Hra {
         pridejPrikaz(Menu.HLAVNI, new PrikazUlozit(this));
         pridejPrikaz(Menu.HLAVNI, new PrikazNacist(this));
         pridejPrikaz(Menu.HLAVNI, new PrikazNapoveda(this));
-        pridejPrikaz(Menu.HLAVNI, new PrikazKonec(this));
+        PrikazKonec konecHry = new PrikazKonec(this);
+        pridejPrikaz(Menu.HLAVNI, konecHry);
 
         // Nabídka akcí
         pridejPrikaz(Menu.AKCE, new PrikazJitDal(this));
         pridejPrikaz(Menu.AKCE, new PrikazJitZpet(this));
+        pridejPrikaz(Menu.AKCE, new PrikazProzkoumat(this));
         pridejPrikaz(Menu.AKCE, new PrikazPrejit(this));
         pridejPrikaz(Menu.AKCE, vratit);
 
@@ -142,6 +147,7 @@ public final class Hra {
         pridejPrikaz(Menu.SOUBOJ, new PrikazPosilit(this));
         pridejPrikaz(Menu.SOUBOJ, new PrikazVyhnout(this));
         pridejPrikaz(Menu.SOUBOJ, new PrikazTah(this));
+        pridejPrikaz(Menu.SOUBOJ, konecHry);   // hru jde ukončit i uprostřed souboje
     }
 
     private void pridejPrikaz(Menu nabidka, Prikaz prikaz) {
@@ -253,6 +259,14 @@ public final class Hra {
 
     public Nahoda getNahoda() {
         return nahoda;
+    }
+
+    public KatalogNpc getKatalog() {
+        return katalog;
+    }
+
+    public SpravceSetkani getSpravceSetkani() {
+        return spravceSetkani;
     }
 
     /**

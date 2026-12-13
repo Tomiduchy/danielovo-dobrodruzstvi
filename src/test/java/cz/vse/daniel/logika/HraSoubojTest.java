@@ -1,6 +1,7 @@
 package cz.vse.daniel.logika;
 
 import cz.vse.daniel.data.NacitacMapy;
+import cz.vse.daniel.data.NacitacNpc;
 import cz.vse.daniel.data.SpravceUlozeni;
 import cz.vse.daniel.model.Hrac;
 import cz.vse.daniel.model.npc.Nepritel;
@@ -23,8 +24,8 @@ class HraSoubojTest {
     @BeforeEach
     void pripravHru() throws Exception {
         // náhoda 0: nepřátelé začínají u hráče a každá šance vyjde
-        hra = new Hra(NacitacMapy.nactiVychoziMapu(), new SpravceUlozeni(Path.of("neexistuje.txt")),
-                new PevnaNahoda(0));
+        hra = new Hra(NacitacMapy.nactiVychoziMapu(), NacitacNpc.nactiVychoziKatalog(),
+                new SpravceUlozeni(Path.of("neexistuje.txt")), new PevnaNahoda(0));
     }
 
     private Npc slabyNepritel() {

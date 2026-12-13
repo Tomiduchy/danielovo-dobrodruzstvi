@@ -1,6 +1,8 @@
 package cz.vse.daniel.logika;
 
 import cz.vse.daniel.data.NacitacMapy;
+import cz.vse.daniel.data.NacitacNpc;
+import cz.vse.daniel.data.SpravceUlozeni;
 import cz.vse.daniel.model.Mapa;
 import cz.vse.daniel.model.TypPredmetu;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,7 +19,9 @@ class HraTest {
 
     @BeforeEach
     void pripravHru() throws Exception {
-        hra = new Hra(NacitacMapy.nactiVychoziMapu());
+        // náhoda 99: žádná náhodná setkání a průzkum nic nenajde – testy pohybu jsou předvídatelné
+        hra = new Hra(NacitacMapy.nactiVychoziMapu(), NacitacNpc.nactiVychoziKatalog(),
+                new SpravceUlozeni(), new PevnaNahoda(99));
     }
 
     @Test
@@ -124,6 +128,18 @@ class HraTest {
         while (!hra.getHrac().jeNaKonciLokality()) {
             hra.zpracujPrikaz("akce");
             hra.zpracujPrikaz("jit_dal");
+            vyhrajSoubojKdyzProbiha();
+        }
+    }
+
+    /**
+     * Pevná setkání (výběrčí daní, manažer, predátor) zahájí souboj. Testy pohybu se soubojem
+     * nezabývají, proto nepřátele rovnou "porazíme" a ukončíme tah – hra souboj vyhodnotí jako výhru.
+     */
+    private void vyhrajSoubojKdyzProbiha() {
+        if (hra.getSouboj() != null) {
+            hra.getSouboj().getZiviNepratele().forEach(npc -> npc.utrpZraneni(1000));
+            hra.zpracujPrikaz("tah");
         }
     }
 
@@ -244,5 +260,28 @@ class HraTest {
 
         assertEquals("obchod", hra.getHrac().getLokalita().getId());
         assertEquals(3, hra.getHrac().getSektor());   // obchod má 3 sektory, vracíme se na jeho konec
+    }
+
+    @Test
+    void naKonciPozemkuCekaVyberciDani() {
+        for (int i = 0; i < 3; i++) {          // sektory 2, 3, 4 – nic se nestane
+            hra.zpracujPrikaz("akce");
+            hra.zpracujPrikaz("jit_dal");
+        }
+        hra.zpracujPrikaz("akce");
+        String odpoved = hra.zpracujPrikaz("jit_dal");   // sektor 5 = poslední
+
+        assertTrue(odpoved.contains("Výběrčí daní"));
+        assertEquals(Menu.SOUBOJ, hra.getMenu());
+    }
+
+    @Test
+    void prozkoumatSeVSektoruNabizaJenJednou() {
+        String nabidka = hra.zpracujPrikaz("akce");
+        assertTrue(nabidka.contains("prozkoumat"));
+
+        hra.zpracujPrikaz("prozkoumat");
+
+        assertFalse(hra.zpracujPrikaz("akce").contains("prozkoumat"));
     }
 }

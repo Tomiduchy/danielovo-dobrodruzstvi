@@ -36,8 +36,9 @@ public class PrikazJitDal implements Prikaz {
         if (!hrac.jdiDoDalsihoSektoru()) {
             return "Jsi na konci lokality, dál už to nejde.";
         }
-        // NPC zatím ve hře nejsou, proto vždy "nenarazil jsi na nikoho"
+        // Co se v novém sektoru stane (setkání, souboj), řeší SpravceSetkani
         return "Vstoupil jsi do sektoru " + hrac.getSektor() + " z "
-                + hrac.getLokalita().getPocetSektoru() + ". Nenarazil jsi na nikoho.";
+                + hrac.getLokalita().getPocetSektoru() + ". "
+                + hra.getSpravceSetkani().vstupDoSektoru(hra);
     }
 }

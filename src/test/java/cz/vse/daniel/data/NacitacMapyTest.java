@@ -2,6 +2,7 @@ package cz.vse.daniel.data;
 
 import cz.vse.daniel.model.Lokalita;
 import cz.vse.daniel.model.Mapa;
+import cz.vse.daniel.model.TypPredmetu;
 import org.junit.jupiter.api.Test;
 
 import java.io.BufferedReader;
@@ -107,5 +108,36 @@ class NacitacMapyTest {
         ChybaDatException chyba = assertThrows(ChybaDatException.class,
                 () -> nactiZTextu("a;A;2;b;\nb;B;2;;a\nostrov;Opuštěný ostrov;1;;\n"));
         assertTrue(chyba.getMessage().contains("Opuštěný ostrov"));
+    }
+
+    @Test
+    void nacteniPredmetuANpc() throws ChybaDatException {
+        Mapa mapa = nactiZTextu("a;A;2;;;;;PIVO,LYSOHLAVKY;vojak;manazer\n");
+        Lokalita a = mapa.getLokalita("a").orElseThrow();
+
+        assertEquals(2, a.getPredmety().size());
+        assertTrue(a.getPredmety().contains(TypPredmetu.LYSOHLAVKY));
+        assertEquals("vojak", a.getNpc().get(0));
+        assertEquals("manazer", a.getPevnaSetkani().get(0));
+    }
+
+    @Test
+    void neznamyPredmetVLokalite() {
+        assertThrows(ChybaDatException.class, () -> nactiZTextu("a;A;2;;;;;LASER;;\n"));
+    }
+
+    @Test
+    void mapaHryOdkazujeJenNaZnamePostavy() throws ChybaDatException {
+        // nesmí vyhodit výjimku
+        NacitacMapy.zkontrolujNpc(NacitacMapy.nactiVychoziMapu(), NacitacNpc.nactiVychoziKatalog());
+    }
+
+    @Test
+    void neznamaPostavaVMape() throws ChybaDatException {
+        Mapa mapa = nactiZTextu("a;A;2;;;;;;drak;\n");
+
+        ChybaDatException chyba = assertThrows(ChybaDatException.class,
+                () -> NacitacMapy.zkontrolujNpc(mapa, NacitacNpc.nactiVychoziKatalog()));
+        assertTrue(chyba.getMessage().contains("drak"));
     }
 }

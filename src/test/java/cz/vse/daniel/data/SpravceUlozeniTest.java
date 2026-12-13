@@ -1,6 +1,7 @@
 package cz.vse.daniel.data;
 
 import cz.vse.daniel.logika.Hra;
+import cz.vse.daniel.logika.PevnaNahoda;
 import cz.vse.daniel.model.Hrac;
 import cz.vse.daniel.model.Mapa;
 import cz.vse.daniel.model.TypPredmetu;
@@ -112,8 +113,9 @@ class SpravceUlozeniTest {
     }
 
     @Test
-    void ulozeniANacteniPresPrikazyHry() {
-        Hra hra = new Hra(mapa, spravce);
+    void ulozeniANacteniPresPrikazyHry() throws Exception {
+        // náhoda 99: žádná náhodná setkání, aby test nepřerušil souboj
+        Hra hra = new Hra(mapa, NacitacNpc.nactiVychoziKatalog(), spravce, new PevnaNahoda(99));
         hra.zpracujPrikaz("akce");
         hra.zpracujPrikaz("jit_dal");                    // sektor 2
         String odpoved = hra.zpracujPrikaz("ulozit");

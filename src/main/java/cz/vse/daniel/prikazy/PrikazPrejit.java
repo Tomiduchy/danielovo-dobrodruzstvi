@@ -83,7 +83,8 @@ public class PrikazPrejit implements Prikaz {
         if (!cil.getPopis().isEmpty()) {
             vysledek = vysledek + "\n" + cil.getPopis();
         }
-        return vysledek;
+        // I v novém sektoru nové lokality může na hráče někdo čekat
+        return vysledek + "\n" + hra.getSpravceSetkani().vstupDoSektoru(hra);
     }
 
     /** Pomocná metoda – vrátí názvy lokalit oddělené čárkou. */

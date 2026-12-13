@@ -42,6 +42,15 @@ public class Lokalita {
     /** Lokality, do kterých se dá vrátit z prvního sektoru. */
     private final List<Lokalita> vychodyZpet = new ArrayList<>();
 
+    /** Předměty, které tu hráč může najít příkazem prozkoumat. */
+    private List<TypPredmetu> predmety = List.of();
+
+    /** Id postav, na které tu hráč může náhodně narazit. */
+    private List<String> npc = List.of();
+
+    /** Id postav, se kterými se hráč vždy utká v posledním sektoru (např. boss). */
+    private List<String> pevnaSetkani = List.of();
+
     /**
      * Vytvoří novou lokalitu bez textu přechodu a zatím bez východů.
      *
@@ -111,6 +120,34 @@ public class Lokalita {
      */
     public void pridejVychodZpet(Lokalita cil) {
         vychodyZpet.add(Objects.requireNonNull(cil));
+    }
+
+    /**
+     * Nastaví, co v lokalitě je: předměty k nalezení a postavy (podle kapitoly 3 v GDD).
+     *
+     * @param predmety     předměty, které jde najít průzkumem
+     * @param npc          id postav pro náhodná setkání
+     * @param pevnaSetkani id postav, se kterými se hráč utká v posledním sektoru
+     */
+    public void nastavObsah(List<TypPredmetu> predmety, List<String> npc, List<String> pevnaSetkani) {
+        this.predmety = List.copyOf(predmety);
+        this.npc = List.copyOf(npc);
+        this.pevnaSetkani = List.copyOf(pevnaSetkani);
+    }
+
+    /** @return předměty k nalezení (jen pro čtení) */
+    public List<TypPredmetu> getPredmety() {
+        return predmety;
+    }
+
+    /** @return id postav pro náhodná setkání (jen pro čtení) */
+    public List<String> getNpc() {
+        return npc;
+    }
+
+    /** @return id postav pro pevné setkání v posledním sektoru (jen pro čtení) */
+    public List<String> getPevnaSetkani() {
+        return pevnaSetkani;
     }
 
     public String getId() {

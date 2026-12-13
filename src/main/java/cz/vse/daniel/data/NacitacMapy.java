@@ -2,6 +2,8 @@ package cz.vse.daniel.data;
 
 import cz.vse.daniel.model.Lokalita;
 import cz.vse.daniel.model.Mapa;
+import cz.vse.daniel.model.TypPredmetu;
+import cz.vse.daniel.model.npc.KatalogNpc;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -13,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Načítá mapu hry z textového souboru ve formátu CSV (hodnoty oddělené středníkem).
@@ -21,8 +24,8 @@ import java.util.stream.Collectors;
  * jen změnou souboru src/main/resources/lokality.csv.
  *
  * Formát jednoho řádku:
- * <pre>id;název;počet sektorů;východy vpřed;východy zpět;text při odchodu vpřed;popis</pre>
- * Poslední dva sloupce jsou nepovinné.
+ * <pre>id;název;počet sektorů;východy vpřed;východy zpět;text při odchodu vpřed;popis;předměty;NPC;pevná setkání</pre>
+ * Prvních pět sloupců je povinných, ostatní ne.
  * Prázdné řádky a řádky začínající znakem # se přeskakují.
  */
 public class NacitacMapy {
@@ -143,11 +146,58 @@ public class NacitacMapy {
             throw new ChybaDatException("Počet sektorů '" + sloupce[2] + "' u lokality '" + id + "' není číslo.", e);
         }
 
+        Lokalita lokalita;
         try {
-            return new Lokalita(id, nazev, pocetSektoru, textPrechodu, popis);
+            lokalita = new Lokalita(id, nazev, pocetSektoru, textPrechodu, popis);
         } catch (IllegalArgumentException e) {
             // konstruktor Lokalita sám kontroluje hodnoty – jeho chybu převedeme na chybu dat
             throw new ChybaDatException("Chybná lokalita na řádku '" + radek + "': " + e.getMessage(), e);
+        }
+
+        // Obsah lokality: předměty, náhodná NPC a pevná setkání (nepovinné sloupce 8–10)
+        List<TypPredmetu> predmety = nactiPredmety(sloupce.length > 7 ? sloupce[7] : "", id);
+        List<String> npc = rozdelSeznam(sloupce.length > 8 ? sloupce[8] : "");
+        List<String> pevnaSetkani = rozdelSeznam(sloupce.length > 9 ? sloupce[9] : "");
+        lokalita.nastavObsah(predmety, npc, pevnaSetkani);
+        return lokalita;
+    }
+
+    /** Rozdělí text "a, b,c" na seznam ["a", "b", "c"] (prázdný text = prázdný seznam). */
+    private List<String> rozdelSeznam(String text) {
+        return Arrays.stream(text.split(ODDELOVAC_VYCHODU))
+                .map(String::trim)
+                .filter(hodnota -> !hodnota.isEmpty())
+                .collect(Collectors.toList());
+    }
+
+    /** Převede názvy předmětů (např. "PIVO,VRHACI_NUZ") na hodnoty výčtu TypPredmetu. */
+    private List<TypPredmetu> nactiPredmety(String text, String idLokality) throws ChybaDatException {
+        List<TypPredmetu> predmety = new ArrayList<>();
+        for (String nazev : rozdelSeznam(text)) {
+            try {
+                predmety.add(TypPredmetu.valueOf(nazev));
+            } catch (IllegalArgumentException e) {
+                throw new ChybaDatException("Lokalita '" + idLokality + "' má neznámý předmět '" + nazev + "'.", e);
+            }
+        }
+        return predmety;
+    }
+
+    /**
+     * Zkontroluje, že všechny postavy uvedené v mapě existují v katalogu postav.
+     * Mapa a postavy jsou ve dvou souborech, takže překlep v id by se jinak projevil až při hraní.
+     *
+     * @throws ChybaDatException když mapa odkazuje na neznámou postavu
+     */
+    public static void zkontrolujNpc(Mapa mapa, KatalogNpc katalog) throws ChybaDatException {
+        List<String> nezname = mapa.getLokality().stream()
+                .flatMap(lokalita -> Stream.concat(
+                        lokalita.getNpc().stream(), lokalita.getPevnaSetkani().stream()))
+                .filter(id -> !katalog.obsahuje(id))
+                .distinct()
+                .collect(Collectors.toList());
+        if (!nezname.isEmpty()) {
+            throw new ChybaDatException("Mapa odkazuje na neznámé postavy: " + String.join(", ", nezname));
         }
     }
 

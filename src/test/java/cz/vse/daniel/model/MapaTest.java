@@ -77,4 +77,19 @@ class MapaTest {
         assertEquals(1, novaMapa.getNedosazitelneLokality().size());
         assertSame(ostrov, novaMapa.getNedosazitelneLokality().get(0));
     }
+
+    @Test
+    void bossoveJsouVObchoduAHustemLese() {
+        assertTrue(mapa.getLokalita("obchod").orElseThrow().getPevnaSetkani().contains("manazer"));
+        assertTrue(mapa.getLokalita("husty_les").orElseThrow().getPevnaSetkani().contains("predator"));
+    }
+
+    @Test
+    void lysohlavkyJenVLesich() {
+        // GDD: lysohlávky jsou jen v Lese a Hustém lese
+        long pocet = mapa.getLokality().stream()
+                .filter(l -> l.getPredmety().contains(TypPredmetu.LYSOHLAVKY))
+                .count();
+        assertEquals(2L, pocet);
+    }
 }
