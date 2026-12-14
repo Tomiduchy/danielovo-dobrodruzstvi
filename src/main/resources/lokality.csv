@@ -1,13 +1,4 @@
-# Lokality hry Danielovo Dobrodružství
-# Formát řádku: id;název;počet sektorů;východy vpřed;východy zpět;text při odchodu vpřed;popis;předměty;NPC;pevná setkání
-# - východy vpřed = kam se dá jít z posledního sektoru
-# - východy zpět  = kam se dá vrátit z prvního sektoru
-# - víc hodnot v jednom poli se odděluje čárkou, prázdné pole znamená "nic"
-# - popis lokality se vypíše, když do ní hráč vstoupí
-# - předměty = co může hráč najít příkazem prozkoumat (názvy z výčtu TypPredmetu)
-# - NPC = koho může hráč náhodně potkat při první návštěvě sektoru (id ze souboru npc.csv)
-# - pevná setkání = s kým se hráč vždy utká v posledním sektoru lokality (podle GDD)
-# - první lokalita v souboru je startovní
+# id;název;sektory;vpřed;zpět;text přechodu;popis;předměty;NPC;pevná setkání (první řádek = start)
 pozemek;Danielův pozemek;5;les;;Vyrazíš z pozemku po lesní cestě směrem k obchodu.;Tvůj zarostlý pozemek s rozpadlou chatrčí. Za plotem začíná les.;PIVO,VRHACI_NUZ;;vyberci_dani
 les;Les;4;obchod;pozemek;Vejdeš do obchodu. Dveře se za tebou zabouchnou – zpátky do lesa už to nepůjde.;Starý smíšený les. Mezi stromy vede vyšlapaná cestička k obchodu.;PIVO,VRHACI_NUZ,LYSOHLAVKY,TRUBKOVA_BOMBA;vyberci_dani,bezdomovec,nomad,renegat;
 obchod;Obchod;3;tabor;;Zadním vchodem obchodu se proplížíš do vojenského tábora.;Malý venkovský obchod. Mezi regály se prochází ochranka a vzadu sedí manažer.;PIVO,VRHACI_NUZ,TRUBKOVA_BOMBA;ochranka;ochranka,manazer

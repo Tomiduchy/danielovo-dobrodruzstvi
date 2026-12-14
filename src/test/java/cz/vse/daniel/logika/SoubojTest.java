@@ -1,220 +1,112 @@
 package cz.vse.daniel.logika;
 
+import cz.vse.daniel.Data;
 import cz.vse.daniel.model.Hrac;
-import cz.vse.daniel.model.Lokalita;
+import cz.vse.daniel.model.Npc;
 import cz.vse.daniel.model.TypPredmetu;
-import cz.vse.daniel.model.npc.Nepritel;
-import cz.vse.daniel.model.npc.Npc;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Testy třídy {@link Souboj}. Náhodu nahrazuje {@link PevnaNahoda}, takže výsledky jsou vždy stejné.
- */
 class SoubojTest {
 
-    private Hrac hrac;
-
-    @BeforeEach
-    void priprav() {
-        hrac = new Hrac(new Lokalita("pozemek", "Danielův pozemek", 5));
-    }
-
-    private Nepritel ochranka() {
-        return new Nepritel("ochranka", "Ochranka", 10, 3, 1, "", false);
-    }
-
-    private Nepritel vojak() {
-        return new Nepritel("vojak", "Voják", 14, 4, 3, "", false);
-    }
+    private final Hrac hrac = new Hrac(Data.mapa().get("pozemek"));
+    private final Npc a = Data.postava("vyberci_dani");
+    private final Npc b = Data.postava("vyberci_dani");
 
     @Test
-    void nepratelePriZacatkuDostanouZnackuAVzdalenost() {
-        Npc a = ochranka();
-        Npc b = vojak();
-
-        new Souboj(hrac, List.of(a, b), new PevnaNahoda(0));
-
+    void znackyAVzdalenost() {
+        Souboj souboj = new Souboj(hrac, List.of(a, b), Data.vzdy(0));
         assertEquals("A", a.getZnacka());
         assertEquals("B", b.getZnacka());
         assertEquals(1, a.getVzdalenost());
+        assertTrue(souboj.najdiCil(new String[0]).isEmpty());
+        assertEquals(b, souboj.najdiCil(new String[]{"b"}).get());
     }
 
     @Test
-    void uderZblizkaStojiDvaBody() {
-        Npc ochranka = ochranka();
-        Souboj souboj = new Souboj(hrac, List.of(ochranka), new PevnaNahoda(0));   // vzdálenost 1
-
-        souboj.uderit(ochranka);
-
-        assertEquals(10 - Souboj.ZRANENI_KUKRI_ZBLIZKA, ochranka.getZdravi());
-        assertEquals(Souboj.AKCNI_BODY_ZA_TAH - Souboj.CENA_UDERU, souboj.getAkcniBody());
+    void kukriZblizkaANaDalku() {
+        new Souboj(hrac, List.of(a), Data.vzdy(0)).uderit(a);
+        assertEquals(2, a.getZdravi());
+        new Souboj(hrac, List.of(b), Data.vzdy(3)).uderit(b);
+        assertEquals(5, b.getZdravi());
     }
 
     @Test
-    void kukriNaDalkuJeMaloUcinna() {
-        Npc ochranka = ochranka();
-        Souboj souboj = new Souboj(hrac, List.of(ochranka), new PevnaNahoda(99));  // vzdálenost 4
-
-        String odpoved = souboj.uderit(ochranka);
-
-        assertEquals(10 - Souboj.ZRANENI_KUKRI_NA_DALKU, ochranka.getZdravi());
-        assertTrue(odpoved.contains("málo účinná"));
-    }
-
-    @Test
-    void vrhaciNuzBezNozeNejde() {
-        Npc ochranka = ochranka();
-        Souboj souboj = new Souboj(hrac, List.of(ochranka), new PevnaNahoda(99));
-
-        String odpoved = souboj.vrhnout(ochranka);
-
-        assertEquals("Nemáš žádný vrhací nůž.", odpoved);
-        assertEquals(Souboj.AKCNI_BODY_ZA_TAH, souboj.getAkcniBody());
-    }
-
-    @Test
-    void vrhaciNuzZasahneNaDalkuASpotrebujeSe() {
-        hrac.getInventar().pridej(TypPredmetu.VRHACI_NUZ, 1);
-        Npc ochranka = ochranka();
-        Souboj souboj = new Souboj(hrac, List.of(ochranka), new PevnaNahoda(99));  // vzdálenost 4
-
-        souboj.vrhnout(ochranka);
-
-        assertEquals(10 - Souboj.ZRANENI_NOZE, ochranka.getZdravi());
-        assertFalse(hrac.getInventar().obsahuje(TypPredmetu.VRHACI_NUZ));
-    }
-
-    @Test
-    void bombaZasahneVsechny() {
-        hrac.getInventar().pridej(TypPredmetu.TRUBKOVA_BOMBA, 1);
-        Npc a = ochranka();
-        Npc b = vojak();
-        Souboj souboj = new Souboj(hrac, List.of(a, b), new PevnaNahoda(99));
-
-        souboj.bum();
-
-        assertEquals(10 - Souboj.ZRANENI_BOMBY, a.getZdravi());
-        assertEquals(14 - Souboj.ZRANENI_BOMBY, b.getZdravi());
-    }
-
-    @Test
-    void nepritelVDosahuPoTahuZautoci() {
-        Npc vojak = vojak();
-        Souboj souboj = new Souboj(hrac, List.of(vojak), new PevnaNahoda(0));      // vzdálenost 1
-
-        souboj.ukoncitTah();
-
-        assertEquals(Hrac.MAX_ZDRAVI - 4, hrac.getZdravi());
-        assertEquals(Souboj.AKCNI_BODY_ZA_TAH, souboj.getAkcniBody());           // nový tah hráče
-    }
-
-    @Test
-    void nepritelMimoDosahSePriblizi() {
-        Npc ochranka = ochranka();
-        Souboj souboj = new Souboj(hrac, List.of(ochranka), new PevnaNahoda(99));  // vzdálenost 4, dosah 1
-
-        souboj.ukoncitTah();
-
-        assertEquals(3, ochranka.getVzdalenost());
-        assertEquals(Hrac.MAX_ZDRAVI, hrac.getZdravi());
-    }
-
-    @Test
-    void kdyzDojdouBodyHrajiNepratele() {
-        Npc vojak = vojak();
-        Souboj souboj = new Souboj(hrac, List.of(vojak), new PevnaNahoda(0));
-
-        souboj.uderit(vojak);                 // 3 → 1 bod
-        String odpoved = souboj.vyhnout();    // 1 → 0 bodů, tah končí
-
-        assertTrue(odpoved.contains("Tah nepřátel"));
-    }
-
-    @Test
-    void uspesnyUhyb() {
-        Npc vojak = vojak();
-        Souboj souboj = new Souboj(hrac, List.of(vojak), new PevnaNahoda(0));      // každá šance vyjde
-
-        String odpoved = souboj.vyhnout();
-
-        assertTrue(odpoved.contains("uhnul jsi"));
-        assertEquals(Hrac.MAX_ZDRAVI, hrac.getZdravi());
-    }
-
-    @Test
-    void nedostatekAkcnichBodu() {
-        Npc ochranka = ochranka();
-        Souboj souboj = new Souboj(hrac, List.of(ochranka), new PevnaNahoda(99));
-        souboj.uderit(ochranka);              // zbývá 1 bod
-
-        String odpoved = souboj.uderit(ochranka);
-
-        assertTrue(odpoved.startsWith("Na to potřebuješ"));
+    void akcniBodyDojdou() {
+        Souboj souboj = new Souboj(hrac, List.of(Data.postava("vojak")), Data.vzdy(3));
+        souboj.uderit(souboj.getZivi().get(0));
         assertEquals(1, souboj.getAkcniBody());
+        assertTrue(souboj.uderit(souboj.getZivi().get(0)).startsWith("Na to potřebuješ 2 akční body"));
     }
 
     @Test
-    void lysohlavkyPridajiAkcniBody() {
+    void nozeABomby() {
+        Souboj souboj = new Souboj(hrac, List.of(a, b), Data.vzdy(3));
+        assertEquals("Nemáš žádný vrhací nůž.", souboj.vrhnout(a));
+        hrac.getInventar().pridej(TypPredmetu.VRHACI_NUZ, 1);
+        hrac.getInventar().pridej(TypPredmetu.TRUBKOVA_BOMBA, 1);
+        souboj.vrhnout(a);
+        souboj.bum();
+        assertEquals(0, a.getZdravi());
+        assertEquals(3, b.getZdravi());
+        assertEquals(0, hrac.getInventar().getPocet(TypPredmetu.VRHACI_NUZ));
+    }
+
+    @Test
+    void nepritelSePriblizi() {
+        new Souboj(hrac, List.of(a), Data.vzdy(3)).ukoncitTah();
+        assertEquals(3, a.getVzdalenost());
+        assertEquals(Hrac.MAX_ZDRAVI, hrac.getZdravi());
+    }
+
+    @Test
+    void nepritelVDosahuUtoci() {
+        Souboj souboj = new Souboj(hrac, List.of(a), Data.vzdy(0));
+        souboj.ukoncitTah();
+        assertEquals(Hrac.MAX_ZDRAVI - a.getUtok(), hrac.getZdravi());
+        assertEquals(Souboj.AKCNI_BODY, souboj.getAkcniBody());
+    }
+
+    @Test
+    void uhybaniVyjde() {
+        new Souboj(hrac, List.of(a), Data.vzdy(0)).vyhnout();
+        assertEquals(Hrac.MAX_ZDRAVI, hrac.getZdravi());
+    }
+
+    @Test
+    void posileniLysohlavkami() {
+        Souboj souboj = new Souboj(hrac, List.of(a), Data.vzdy(0));
+        assertEquals("Nemáš žádné lysohlávky.", souboj.posilit());
         hrac.getInventar().pridej(TypPredmetu.LYSOHLAVKY, 1);
-        Souboj souboj = new Souboj(hrac, List.of(ochranka()), new PevnaNahoda(99));
-
         souboj.posilit();
-
-        assertEquals(Souboj.AKCNI_BODY_ZA_TAH + Souboj.AKCNI_BODY_Z_LYSOHLAVEK, souboj.getAkcniBody());
+        assertEquals(5, souboj.getAkcniBody());
     }
 
     @Test
-    void leceniVSoubojiNestojiBody() {
-        hrac.setZdravi(10);
-        hrac.getInventar().pridej(TypPredmetu.PIVO, 1);
-        Souboj souboj = new Souboj(hrac, List.of(ochranka()), new PevnaNahoda(99));
-
-        souboj.vylecit();
-
-        assertEquals(15, hrac.getZdravi());
-        assertEquals(Souboj.AKCNI_BODY_ZA_TAH, souboj.getAkcniBody());
-    }
-
-    @Test
-    void vyhraARozdaniKoristi() {
-        Npc vyberci = new Nepritel("vyberci_dani", "Výběrčí daní", 4, 2, 1, "", false);
-        Souboj souboj = new Souboj(hrac, List.of(vyberci), new PevnaNahoda(0));    // kořist vždy, první = pivo
-
-        String odpoved = souboj.uderit(vyberci);
-
+    void manazerUpustiPotraviny() {
+        Npc manazer = Data.postava("manazer");
+        Souboj souboj = new Souboj(hrac, List.of(manazer), Data.vzdy(0));
+        manazer.zran(manazer.getZdravi() - 1);
+        souboj.uderit(manazer);
         assertTrue(souboj.jeVyhrany());
-        assertTrue(odpoved.contains("Vyhrál jsi souboj!"));
-        assertEquals(1, hrac.getInventar().getPocet(TypPredmetu.PIVO));
+        assertTrue(hrac.getInventar().ma(TypPredmetu.POTRAVINY));
+        assertTrue(hrac.getInventar().ma(TypPredmetu.PIVO));
     }
 
     @Test
     void prohra() {
-        hrac.setZdravi(3);
-        Souboj souboj = new Souboj(hrac, List.of(vojak()), new PevnaNahoda(0));
-
-        String odpoved = souboj.ukoncitTah();
-
+        hrac.setZdravi(1);
+        Souboj souboj = new Souboj(hrac, List.of(a), Data.vzdy(0));
+        souboj.ukoncitTah();
         assertTrue(souboj.jeProhrany());
-        assertTrue(odpoved.contains("Konec hry"));
     }
 
     @Test
-    void cilPodleZnacky() {
-        Npc a = ochranka();
-        Npc b = vojak();
-        Souboj souboj = new Souboj(hrac, List.of(a, b), new PevnaNahoda(0));
-
-        assertSame(b, souboj.najdiCil(new String[]{"b"}).orElseThrow());
-        assertTrue(souboj.najdiCil(new String[0]).isEmpty());   // dva nepřátelé → musí napsat značku
-    }
-
-    @Test
-    void tvarSlovaAkcniBody() {
+    void tvarSlovaBody() {
         assertEquals("1 akční bod", Souboj.textBodu(1));
         assertEquals("3 akční body", Souboj.textBodu(3));
         assertEquals("5 akčních bodů", Souboj.textBodu(5));

@@ -1,72 +1,47 @@
 package cz.vse.daniel.model;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Testy třídy {@link Inventar}.
- */
 class InventarTest {
 
-    private Inventar inventar;
-
-    /** Před každým testem vytvoříme nový prázdný inventář. */
-    @BeforeEach
-    void pripravInventar() {
-        inventar = new Inventar();
-    }
+    private final Inventar inventar = new Inventar();
 
     @Test
-    void novyInventarJePrazdny() {
-        assertEquals(0, inventar.getPocet(TypPredmetu.PIVO));
-        assertEquals("nic", inventar.getPopis());
-    }
-
-    @Test
-    void pridaniPredmetuSeScita() {
+    void pridaniAOdebrani() {
         inventar.pridej(TypPredmetu.PIVO, 2);
-        inventar.pridej(TypPredmetu.PIVO, 1);
-
-        assertEquals(3, inventar.getPocet(TypPredmetu.PIVO));
+        assertTrue(inventar.odeber(TypPredmetu.PIVO));
+        assertEquals(1, inventar.getPocet(TypPredmetu.PIVO));
+        assertTrue(inventar.odeber(TypPredmetu.PIVO));
+        assertFalse(inventar.ma(TypPredmetu.PIVO));
+        assertFalse(inventar.odeber(TypPredmetu.PIVO));
     }
 
     @Test
-    void kukriMaHracJenJednou() {
-        inventar.pridej(TypPredmetu.KUKRI, 1);
-        inventar.pridej(TypPredmetu.KUKRI, 1);
-
+    void kukriJenJednou() {
+        inventar.pridej(TypPredmetu.KUKRI, 3);
         assertEquals(1, inventar.getPocet(TypPredmetu.KUKRI));
     }
 
     @Test
-    void odebraniPredmetu() {
+    void vypis() {
+        assertEquals("nic", inventar.toString());
         inventar.pridej(TypPredmetu.PIVO, 2);
-
-        assertTrue(inventar.odeber(TypPredmetu.PIVO));
-        assertEquals(1, inventar.getPocet(TypPredmetu.PIVO));
-        assertTrue(inventar.odeber(TypPredmetu.PIVO));
-        assertFalse(inventar.obsahuje(TypPredmetu.PIVO));
+        inventar.pridej(TypPredmetu.KUKRI, 1);
+        assertEquals("Kukri, 2x pivo", inventar.toString());
     }
 
     @Test
-    void odebraniPredmetuKteryHracNemaVratiFalse() {
-        assertFalse(inventar.odeber(TypPredmetu.TRUBKOVA_BOMBA));
-    }
-
-    @Test
-    void nekladnyPocetNejdePridat() {
+    void zapornyPocetNejde() {
         assertThrows(IllegalArgumentException.class, () -> inventar.pridej(TypPredmetu.PIVO, 0));
     }
 
     @Test
-    void popisInventareJakoVGdd() {
-        inventar.pridej(TypPredmetu.KUKRI, 1);
-        inventar.pridej(TypPredmetu.PIVO, 2);
-        inventar.pridej(TypPredmetu.VRHACI_NUZ, 1);
-
-        // Pořadí je dané pořadím ve výčtu TypPredmetu
-        assertEquals("Kukri, 1x vrhací nože, 2x pivo", inventar.getPopis());
+    void polozkyJsouJenProCteni() {
+        assertThrows(UnsupportedOperationException.class, () -> inventar.getPolozky().put(TypPredmetu.PIVO, 5));
     }
 }

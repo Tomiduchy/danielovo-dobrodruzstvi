@@ -2,308 +2,372 @@ package cz.vse.daniel.logika;
 
 import cz.vse.daniel.data.SpravceUlozeni;
 import cz.vse.daniel.model.Hrac;
-import cz.vse.daniel.model.Mapa;
-import cz.vse.daniel.model.npc.KatalogNpc;
-import cz.vse.daniel.model.npc.Npc;
-import cz.vse.daniel.prikazy.Prikaz;
-import cz.vse.daniel.prikazy.PrikazAkce;
-import cz.vse.daniel.prikazy.PrikazBum;
-import cz.vse.daniel.prikazy.PrikazInventar;
-import cz.vse.daniel.prikazy.PrikazJitDal;
-import cz.vse.daniel.prikazy.PrikazJitZpet;
-import cz.vse.daniel.prikazy.PrikazKonec;
-import cz.vse.daniel.prikazy.PrikazLeceni;
-import cz.vse.daniel.prikazy.PrikazNacist;
-import cz.vse.daniel.prikazy.PrikazNapoveda;
-import cz.vse.daniel.prikazy.PrikazPosilit;
-import cz.vse.daniel.prikazy.PrikazProzkoumat;
-import cz.vse.daniel.prikazy.PrikazPrejit;
-import cz.vse.daniel.prikazy.PrikazStatus;
-import cz.vse.daniel.prikazy.PrikazTah;
-import cz.vse.daniel.prikazy.PrikazUderit;
-import cz.vse.daniel.prikazy.PrikazUlozit;
-import cz.vse.daniel.prikazy.PrikazVratit;
-import cz.vse.daniel.prikazy.PrikazVrhnout;
-import cz.vse.daniel.prikazy.PrikazVyhnout;
-import cz.vse.daniel.prikazy.PrikazVylecit;
+import cz.vse.daniel.model.Lokalita;
+import cz.vse.daniel.model.Npc;
+import cz.vse.daniel.model.TypPredmetu;
 
+import java.io.IOException;
 import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Hlavní třída herní logiky. Drží stav hry (mapa, hráč, aktuální nabídka)
- * a zpracovává příkazy, které hráč napíše.
- *
- * Hra sama nic nečte z klávesnice ani nevypisuje – dostane text příkazu
- * a vrátí text odpovědi. Díky tomu jde celou hru snadno testovat JUnit testy
- * a čtení/výpis řeší jen třída Main.
- */
+/** Hlavní logika hry – příkazy, nabídky, pohyb a setkání. */
 public final class Hra {
 
-    private final Mapa mapa;
-    private final Hrac hrac;
+    /** Nabídky, ve kterých může hráč být. */
+    public enum Menu {
+        HLAVNI("Dostupné činnosti", "Hlavní nabídka"),
+        AKCE("Zvol akci", "Po příkazu akce"),
+        INVENTAR("Zvol činnost", "Po příkazu inventar"),
+        SOUBOJ("Tvůj tah", "V souboji"),
+        SETKANI("Co uděláš", "Při setkání s postavou");
 
-    /** Stará se o uložení a načtení rozehrané hry. */
-    private final SpravceUlozeni spravceUlozeni;
+        private final String vyzva;
+        private final String nadpis;
 
-    /** Zdroj náhody (v testech se dá nahradit předvídatelnou verzí). */
+        Menu(String vyzva, String nadpis) {
+            this.vyzva = vyzva;
+            this.nadpis = nadpis;
+        }
+    }
+
+    public static final int SANCE_SETKANI = 40;
+
+    private final Map<String, Lokalita> lokality;
+    private final Map<String, Npc> postavy;
+    private final SpravceUlozeni ulozeni;
     private final Nahoda nahoda;
-
-    /** Právě probíhající souboj, nebo null, když hráč nebojuje. */
-    private Souboj souboj;
-
-    /** Katalog všech postav ve hře. */
-    private final KatalogNpc katalog;
-
-    /** Setkání s postavami a průzkum sektorů. */
-    private final SpravceSetkani spravceSetkani;
-
-    /** Nabídka, ve které se hráč právě nachází. */
-    private Menu menu = Menu.HLAVNI;
-
-    /** Nastaví se na true, když hráč hru ukončí. */
-    private boolean konec = false;
-
-    /**
-     * Příkazy rozdělené podle nabídek: pro každou nabídku mapa "název příkazu -&gt; příkaz".
-     * LinkedHashMap zachová pořadí registrace, takže nabídka se vypisuje vždy stejně.
-     */
+    private final Lokalita domov;
+    private final Hrac hrac;
     private final Map<Menu, Map<String, Prikaz>> prikazy = new EnumMap<>(Menu.class);
+    private final Set<String> navstivene = new HashSet<>();
+    private final Set<String> prozkoumane = new HashSet<>();
+    private final Set<String> pevnaHotova = new HashSet<>();
+    private Menu menu = Menu.HLAVNI;
+    private Souboj souboj;
+    private Setkani setkani;
+    private boolean konec;
+    private boolean vyhra;
 
-    /**
-     * Vytvoří novou hru, která ukládá do výchozího souboru a používá skutečnou náhodu.
-     * Hráč začíná ve startovní lokalitě mapy.
-     *
-     * @param mapa    mapa herního světa
-     * @param katalog katalog postav
-     */
-    public Hra(Mapa mapa, KatalogNpc katalog) {
-        this(mapa, katalog, new SpravceUlozeni(), new NahodaJava());
+    public Hra(Map<String, Lokalita> lokality, Map<String, Npc> postavy) {
+        this(lokality, postavy, new SpravceUlozeni(), new Random()::nextInt);
     }
 
-    /**
-     * Vytvoří novou hru se zadaným správcem ukládání a zdrojem náhody
-     * (testy tak mohou ukládat do dočasné složky a mít předvídatelnou náhodu).
-     *
-     * @param mapa           mapa herního světa
-     * @param katalog        katalog postav
-     * @param spravceUlozeni správce ukládání hry
-     * @param nahoda         zdroj náhody
-     */
-    public Hra(Mapa mapa, KatalogNpc katalog, SpravceUlozeni spravceUlozeni, Nahoda nahoda) {
-        this.mapa = mapa;
-        this.katalog = katalog;
-        this.spravceUlozeni = spravceUlozeni;
+    public Hra(Map<String, Lokalita> lokality, Map<String, Npc> postavy, SpravceUlozeni ulozeni, Nahoda nahoda) {
+        this.lokality = lokality;
+        this.postavy = postavy;
+        this.ulozeni = ulozeni;
         this.nahoda = nahoda;
-        this.spravceSetkani = new SpravceSetkani(katalog, nahoda);
-        this.hrac = new Hrac(mapa.getStartovniLokalita());
-        registrujPrikazy();
+        this.domov = lokality.values().iterator().next(); // první lokalita v CSV
+        this.hrac = new Hrac(domov);
+        pridejPrikazy();
     }
 
-    /**
-     * Zaregistruje všechny příkazy do nabídek, ve kterých je jde použít.
-     */
-    private void registrujPrikazy() {
-        // Pro každou nabídku připravíme prázdnou mapu příkazů
+    private void pridejPrikazy() {
         for (Menu m : Menu.values()) {
             prikazy.put(m, new LinkedHashMap<>());
         }
+        BooleanSupplier vzdy = () -> true;
+        pridej(Menu.HLAVNI, "status", "vypíše tvé zdraví, lokalitu a sektor", vzdy, p -> status());
+        pridej(Menu.HLAVNI, "inventar", "vypíše, co máš v inventáři", vzdy,
+                p -> prepni(Menu.INVENTAR, "V inventáři máš: " + hrac.getInventar()));
+        pridej(Menu.HLAVNI, "akce", "zobrazí možné akce", vzdy, p -> prepni(Menu.AKCE, ""));
+        pridej(Menu.HLAVNI, "ulozit", "uloží rozehranou hru do souboru", vzdy, p -> ulozit());
+        pridej(Menu.HLAVNI, "nacist", "načte uloženou hru ze souboru", vzdy, p -> nacist());
+        pridej(Menu.HLAVNI, "napoveda", "vypíše seznam všech příkazů", vzdy, p -> napoveda());
 
-        PrikazVratit vratit = new PrikazVratit(this);
+        pridej(Menu.AKCE, "jit_dal", "postoupíš o jeden sektor dál", () -> !hrac.jeNaKonci(), p -> jitDal());
+        pridej(Menu.AKCE, "jit_zpet", "vrátíš se o jeden sektor zpět", () -> !hrac.jeNaZacatku(), p -> jitZpet());
+        pridej(Menu.AKCE, "prozkoumat", "prohledáš sektor (každý jen jednou)", this::lzeProzkoumat, p -> prozkoumat());
+        pridej(Menu.AKCE, "prejit", "přejdeš do jiné lokality (z prvního nebo posledního sektoru)",
+                () -> !hrac.getDostupneLokality().isEmpty(), this::prejit);
+        pridej(Menu.INVENTAR, "leceni", "vypiješ jedno pivo a vyléčíš se", vzdy, p -> hrac.vypijPivo());
 
-        // Hlavní nabídka
-        pridejPrikaz(Menu.HLAVNI, new PrikazStatus(this));
-        pridejPrikaz(Menu.HLAVNI, new PrikazInventar(this));
-        pridejPrikaz(Menu.HLAVNI, new PrikazAkce(this));
-        pridejPrikaz(Menu.HLAVNI, new PrikazUlozit(this));
-        pridejPrikaz(Menu.HLAVNI, new PrikazNacist(this));
-        pridejPrikaz(Menu.HLAVNI, new PrikazNapoveda(this));
-        PrikazKonec konecHry = new PrikazKonec(this);
-        pridejPrikaz(Menu.HLAVNI, konecHry);
+        pridej(Menu.SOUBOJ, "uderit", "udeříš nepřítele kukri (2 akční body)", vzdy, p -> naCil(p, souboj::uderit));
+        pridej(Menu.SOUBOJ, "vrhnout", "hodíš vrhací nůž (1 akční bod)", () -> ma(TypPredmetu.VRHACI_NUZ),
+                p -> naCil(p, souboj::vrhnout));
+        pridej(Menu.SOUBOJ, "bum", "hodíš trubkovou bombu na všechny (2 akční body)",
+                () -> ma(TypPredmetu.TRUBKOVA_BOMBA), p -> souboj.bum());
+        pridej(Menu.SOUBOJ, "vylecit", "vypiješ pivo (zdarma)", () -> ma(TypPredmetu.PIVO), p -> hrac.vypijPivo());
+        pridej(Menu.SOUBOJ, "posilit", "sníš lysohlávky, +2 akční body", () -> ma(TypPredmetu.LYSOHLAVKY),
+                p -> souboj.posilit());
+        pridej(Menu.SOUBOJ, "vyhnout", "50% šance uhnout útokům (1 akční bod, konec tahu)", vzdy, p -> souboj.vyhnout());
+        pridej(Menu.SOUBOJ, "tah", "ukončíš svůj tah", vzdy, p -> souboj.ukoncitTah());
 
-        // Nabídka akcí
-        pridejPrikaz(Menu.AKCE, new PrikazJitDal(this));
-        pridejPrikaz(Menu.AKCE, new PrikazJitZpet(this));
-        pridejPrikaz(Menu.AKCE, new PrikazProzkoumat(this));
-        pridejPrikaz(Menu.AKCE, new PrikazPrejit(this));
-        pridejPrikaz(Menu.AKCE, vratit);
+        pridej(Menu.SETKANI, "dat", "dáš žebrákovi, o co žebrá (např. dat pivo)",
+                () -> !setkani.coMuzeHracDat().isEmpty(), p -> setkani.dat(p));
+        pridej(Menu.SETKANI, "odmitnout", "nic nedáš – žebrák může zaútočit", () -> setkani.jeZebrak(),
+                p -> setkani.odmitnout());
+        pridej(Menu.SETKANI, "obchodovat", "vyměníš předmět s obchodníkem", () -> setkani.lzeObchodovat(),
+                p -> setkani.obchodovat());
+        pridej(Menu.SETKANI, "okrast", "zkusíš obchodníka okrást", () -> !setkani.jeZebrak(), p -> setkani.okrast());
+        pridej(Menu.SETKANI, "odejit", "rozloučíš se a jdeš dál", () -> !setkani.jeZebrak(), p -> setkani.odejit());
 
-        // Nabídka inventáře
-        pridejPrikaz(Menu.INVENTAR, new PrikazLeceni(this));
-        pridejPrikaz(Menu.INVENTAR, vratit);
-
-        // Souboj – příkazy podle kapitoly 9 v GDD
-        pridejPrikaz(Menu.SOUBOJ, new PrikazUderit(this));
-        pridejPrikaz(Menu.SOUBOJ, new PrikazVrhnout(this));
-        pridejPrikaz(Menu.SOUBOJ, new PrikazBum(this));
-        pridejPrikaz(Menu.SOUBOJ, new PrikazVylecit(this));
-        pridejPrikaz(Menu.SOUBOJ, new PrikazPosilit(this));
-        pridejPrikaz(Menu.SOUBOJ, new PrikazVyhnout(this));
-        pridejPrikaz(Menu.SOUBOJ, new PrikazTah(this));
-        pridejPrikaz(Menu.SOUBOJ, konecHry);   // hru jde ukončit i uprostřed souboje
+        for (Menu m : List.of(Menu.AKCE, Menu.INVENTAR)) {
+            pridej(m, "vratit", "vrátíš se na výběr činností", vzdy, p -> "");
+        }
+        for (Menu m : List.of(Menu.HLAVNI, Menu.SOUBOJ, Menu.SETKANI)) {
+            pridej(m, "konec", "ukončí hru", vzdy, p -> {
+                konec = true;
+                return "Hra byla ukončena. Díky za hraní!";
+            });
+        }
     }
 
-    private void pridejPrikaz(Menu nabidka, Prikaz prikaz) {
-        prikazy.get(nabidka).put(prikaz.getNazev(), prikaz);
+    private void pridej(Menu m, String nazev, String popis, BooleanSupplier dostupny, Function<String[], String> akce) {
+        prikazy.get(m).put(nazev, new Prikaz(nazev, popis, dostupny, akce));
     }
 
-    /**
-     * @return úvodní text, který se vypíše po spuštění hry
-     */
     public String getUvod() {
         return "=== Danielovo Dobrodružství ===\n\n"
                 + "Probudíš se a abys zahnal hlad, skočíš pro jídlo do lednice.\n"
                 + "Zjistíš, že lednice je kompletně prázdná, tudíž popadneš svoji nabroušenou kukri\n"
                 + "a vydáš se do obchodu jídlo nakrást.\n\n"
-                + (spravceUlozeni.existujeUlozenaHra()
-                    ? "Máš uloženou rozehranou hru – načteš ji příkazem nacist.\n\n"
-                    : "")
+                + (ulozeni.existuje() ? "Máš uloženou rozehranou hru – načteš ji příkazem nacist.\n\n" : "")
                 + getNabidka();
     }
 
-    /**
-     * Zpracuje jeden řádek, který hráč napsal.
-     *
-     * @param vstup text od hráče, např. "status" nebo "prejit les"
-     * @return odpověď hry, za kterou je vždy připsaná aktuální nabídka
-     */
     public String zpracujPrikaz(String vstup) {
-        if (vstup == null || vstup.isBlank()) {
-            return "Nezadal jsi žádný příkaz.\n" + getNabidka();
-        }
-
-        // Rozdělíme vstup na slova: první slovo je název příkazu, zbytek jsou parametry
         String[] slova = vstup.trim().toLowerCase(Locale.ROOT).split("\\s+");
-        String nazev = slova[0];
-        String[] parametry = Arrays.copyOfRange(slova, 1, slova.length);
-
-        Prikaz prikaz = prikazy.get(menu).get(nazev);
+        Prikaz prikaz = prikazy.get(menu).get(slova[0]);
         if (prikaz == null) {
-            return "Tomuhle příkazu nerozumím. Seznam všech příkazů vypíše příkaz napoveda "
-                    + "(v hlavní nabídce).\n" + getNabidka();
+            return "Tomuhle příkazu nerozumím. Všechny příkazy vypíše napoveda.\n" + getNabidka();
         }
-        if (!prikaz.jeDostupny()) {
+        if (!prikaz.dostupny().getAsBoolean()) {
             return "Tohle teď udělat nemůžeš.\n" + getNabidka();
         }
-
-        Menu menuPredPrikazem = menu;
-        String vysledek = prikaz.proved(parametry);
-
-        // Po provedení příkazu z podnabídky se hráč vrací do hlavní nabídky
-        // (stejně jako v ukázce v GDD) – pokud ho příkaz sám nepřepnul jinam.
-        // Souboj je výjimka: v něm hráč zůstává, dokud neskončí.
-        if (menu == menuPredPrikazem && menu != Menu.HLAVNI && menu != Menu.SOUBOJ) {
-            menu = Menu.HLAVNI;
+        Menu predtim = menu;
+        String vysledek = prikaz.akce().apply(Arrays.copyOfRange(slova, 1, slova.length));
+        if (menu == predtim && (menu == Menu.AKCE || menu == Menu.INVENTAR)) {
+            menu = Menu.HLAVNI; // podnabídka platí jen na jeden příkaz
         }
-
-        // Vyhodnocení souboje: prohra ukončí hru, výhra vrátí hráče do hlavní nabídky
-        if (souboj != null) {
-            if (souboj.jeProhrany()) {
-                souboj = null;
-                konec = true;
-            } else if (souboj.jeVyhrany()) {
-                souboj = null;
-                menu = Menu.HLAVNI;
-            }
-        }
-
+        vysledek += vyhodnot();
         if (konec) {
             return vysledek;
         }
         return vysledek.isEmpty() ? getNabidka() : vysledek + "\n" + getNabidka();
     }
 
-    /**
-     * Vrátí text aktuální nabídky, např. "Zvol akci: jit_dal, vratit".
-     *
-     * Pomocí Stream API projdeme příkazy aktuální nabídky, necháme jen ty,
-     * které jdou právě použít (filter), vezmeme jejich názvy (map)
-     * a spojíme je čárkou (Collectors.joining).
-     */
-    public String getNabidka() {
-        String nazvy = prikazy.get(menu).values().stream()
-                .filter(Prikaz::jeDostupny)
-                .map(Prikaz::getNazev)
-                .collect(Collectors.joining(", "));
-        if (menu == Menu.SOUBOJ && souboj != null) {
-            // V souboji ukážeme i přehled nepřátel a počet akčních bodů
-            return souboj.getPrehled() + "\n" + menu.getVyzva() + " (akční body: "
-                    + souboj.getAkcniBody() + "): " + nazvy;
+    /** Po příkazu ukončí skončené setkání nebo souboj. */
+    private String vyhodnot() {
+        if (setkani != null && setkani.jeUkonceno()) {
+            Setkani skoncene = setkani;
+            setkani = null;
+            menu = Menu.HLAVNI;
+            if (skoncene.zacinaSouboj()) {
+                return "\n" + zahajSouboj(List.of(skoncene.getPostava()));
+            }
         }
-        return menu.getVyzva() + ": " + nazvy;
+        if (souboj != null && (souboj.jeVyhrany() || souboj.jeProhrany())) {
+            konec = souboj.jeProhrany();
+            souboj = null;
+            menu = Menu.HLAVNI;
+        }
+        return "";
     }
 
-    /**
-     * Zahájí souboj se zadanými postavami a přepne hráče do bojové nabídky.
-     *
-     * @param nepratele postavy, se kterými se bojuje
-     * @return text, který se vypíše hráči
-     */
+    public String getNabidka() {
+        String nazvy = prikazy.get(menu).values().stream()
+                .filter(p -> p.dostupny().getAsBoolean())
+                .map(Prikaz::nazev)
+                .collect(Collectors.joining(", "));
+        if (menu == Menu.SOUBOJ) {
+            return souboj.getPrehled() + "\n" + menu.vyzva + " (akční body: " + souboj.getAkcniBody() + "): " + nazvy;
+        }
+        if (menu == Menu.SETKANI) {
+            return setkani.getUvod() + "\n" + menu.vyzva + ": " + nazvy;
+        }
+        return menu.vyzva + ": " + nazvy;
+    }
+
     public String zahajSouboj(List<Npc> nepratele) {
         souboj = new Souboj(hrac, nepratele, nahoda);
         menu = Menu.SOUBOJ;
         return "Začíná souboj!";
     }
 
-    /** @return právě probíhající souboj, nebo null */
-    public Souboj getSouboj() {
-        return souboj;
+    public String zahajSetkani(Npc postava) {
+        setkani = new Setkani(hrac, postava, nahoda);
+        menu = Menu.SETKANI;
+        return "";
     }
 
-    public Nahoda getNahoda() {
-        return nahoda;
+    private String prepni(Menu nove, String text) {
+        menu = nove;
+        return text;
     }
 
-    public KatalogNpc getKatalog() {
-        return katalog;
+    private boolean ma(TypPredmetu typ) {
+        return hrac.getInventar().ma(typ);
     }
 
-    public SpravceSetkani getSpravceSetkani() {
-        return spravceSetkani;
+    private String naCil(String[] parametry, Function<Npc, String> utok) {
+        return souboj.najdiCil(parametry).map(utok).orElse("Na koho? Napiš značku nepřítele, např. uderit A.");
     }
 
-    /**
-     * @param nabidka nabídka, jejíž příkazy chceme
-     * @return všechny příkazy dané nabídky (jen pro čtení) – používá je nápověda
-     */
-    public Collection<Prikaz> getPrikazy(Menu nabidka) {
-        return Collections.unmodifiableCollection(prikazy.get(nabidka).values());
+    private String sektor() {
+        return hrac.getSektor() + " z " + hrac.getLokalita().getPocetSektoru();
     }
 
-    public Mapa getMapa() {
-        return mapa;
+    private String klic() {
+        return hrac.getLokalita().getId() + ":" + hrac.getSektor();
+    }
+
+    private String status() {
+        String popis = hrac.getLokalita().getPopis();
+        return "Zdraví: " + hrac.getZdravi() + "/" + Hrac.MAX_ZDRAVI + "\n"
+                + "Lokace: " + hrac.getLokalita().getNazev() + "\n"
+                + "Sektor: " + sektor() + (popis.isEmpty() ? "" : "\n" + popis);
+    }
+
+    private String jitDal() {
+        hrac.jdiDal();
+        return "Vstoupil jsi do sektoru " + sektor() + ". " + vstupDoSektoru();
+    }
+
+    private String jitZpet() {
+        hrac.jdiZpet();
+        return "Vrátil ses do sektoru " + sektor() + ".";
+    }
+
+    private String prejit(String[] parametry) {
+        List<Lokalita> dostupne = hrac.getDostupneLokality();
+        String hledany = String.join(" ", parametry);
+        Optional<Lokalita> cil = parametry.length == 0 && dostupne.size() == 1
+                ? Optional.of(dostupne.get(0))
+                : dostupne.stream().filter(l -> l.getId().equalsIgnoreCase(hledany)
+                        || l.getNazev().equalsIgnoreCase(hledany)).findFirst();
+        if (cil.isEmpty()) {
+            return "Kam chceš jít? Napiš prejit a název lokality: "
+                    + dostupne.stream().map(Lokalita::getNazev).collect(Collectors.joining(", "));
+        }
+        Lokalita odkud = hrac.getLokalita();
+        boolean vpred = hrac.prejdi(cil.get());
+        String text = (vpred && !odkud.getTextPrechodu().isEmpty() ? odkud.getTextPrechodu() + "\n" : "")
+                + "Přešel jsi do lokality " + cil.get().getNazev() + ". Jsi v sektoru " + sektor() + ".";
+        if (!cil.get().getPopis().isEmpty()) {
+            text += "\n" + cil.get().getPopis();
+        }
+        return text + "\n" + (cil.get() == domov ? navratDomu() : vstupDoSektoru());
+    }
+
+    /** Konec hry podle GDD: domů s jídlem z obchodu. */
+    private String navratDomu() {
+        if (!ma(TypPredmetu.POTRAVINY)) {
+            return "Doma je lednice pořád prázdná. Bez jídla z obchodu to nepůjde.";
+        }
+        vyhra = true;
+        konec = true;
+        return "Vybaluješ potraviny a plníš lednici. Daniel se konečně nají!\n"
+                + "*** VYHRÁL JSI – Danielovo Dobrodružství je u konce. ***";
+    }
+
+    /** Pevné setkání na konci lokality, jinak náhodné při první návštěvě sektoru. */
+    private String vstupDoSektoru() {
+        Lokalita lokalita = hrac.getLokalita();
+        boolean poprve = navstivene.add(klic());
+        if (hrac.jeNaKonci() && !lokalita.getPevnaSetkani().isEmpty() && pevnaHotova.add(lokalita.getId())) {
+            List<Npc> skupina = lokalita.getPevnaSetkani().stream().map(id -> postavy.get(id).kopie())
+                    .collect(Collectors.toList());
+            return predstav(skupina) + "\n" + zahajSouboj(skupina);
+        }
+        if (!poprve || lokalita.getNpc().isEmpty() || !nahoda.sance(SANCE_SETKANI)) {
+            return "Nenarazil jsi na nikoho.";
+        }
+        Npc postava = postavy.get(lokalita.getNpc().get(nahoda.cislo(lokalita.getNpc().size()))).kopie();
+        if (!postava.jeNepratelske()) {
+            zahajSetkani(postava);
+            return predstav(List.of(postava));
+        }
+        List<Npc> skupina = nahoda.cislo(2) == 1 ? List.of(postava, postava.kopie()) : List.of(postava);
+        return predstav(skupina) + "\n" + zahajSouboj(skupina);
+    }
+
+    private String predstav(List<Npc> skupina) {
+        return "Narazil jsi na: " + skupina.stream().map(Npc::toString).collect(Collectors.joining(", ")) + "\n"
+                + skupina.stream().map(n -> n.getJmeno() + ": „" + n.getDialog() + "“").distinct()
+                .collect(Collectors.joining("\n"));
+    }
+
+    private boolean lzeProzkoumat() {
+        return !hrac.getLokalita().getPredmety().isEmpty() && !prozkoumane.contains(klic());
+    }
+
+    /** Najde 0–2 druhy předmětů lokality, každý 1–2 kusy. */
+    private String prozkoumat() {
+        prozkoumane.add(klic());
+        List<TypPredmetu> moznosti = hrac.getLokalita().getPredmety();
+        Map<TypPredmetu, Integer> nalezy = new EnumMap<>(TypPredmetu.class);
+        for (int i = nahoda.cislo(3); i > 0; i--) {
+            nalezy.merge(moznosti.get(nahoda.cislo(moznosti.size())), nahoda.cislo(2) + 1, Integer::sum);
+        }
+        if (nalezy.isEmpty()) {
+            return "Prohledal jsi celý sektor, ale nic jsi nenašel.";
+        }
+        nalezy.forEach(hrac.getInventar()::pridej);
+        return "Našel jsi: " + nalezy.entrySet().stream()
+                .map(e -> e.getValue() + "x " + e.getKey().getNazev())
+                .collect(Collectors.joining(", "));
+    }
+
+    private String ulozit() {
+        try {
+            ulozeni.uloz(hrac);
+            return "Hra byla uložena do souboru " + ulozeni.getSoubor() + ".";
+        } catch (IOException e) {
+            return "Hru se nepodařilo uložit: " + e.getMessage();
+        }
+    }
+
+    private String nacist() {
+        try {
+            ulozeni.nacti(hrac, lokality);
+            return "Hra byla načtena. Jsi v lokalitě " + hrac.getLokalita().getNazev() + ", sektor " + sektor() + ".";
+        } catch (IOException | IllegalArgumentException e) {
+            return "Hru se nepodařilo načíst: " + e.getMessage();
+        }
+    }
+
+    private String napoveda() {
+        return "Daniel potřebuje dojít do obchodu pro jídlo a dostat se zpátky domů.\n\n"
+                + Arrays.stream(Menu.values())
+                .map(m -> m.nadpis + ":\n" + prikazy.get(m).values().stream()
+                        .map(p -> "  " + p.nazev() + " – " + p.popis())
+                        .collect(Collectors.joining("\n")))
+                .collect(Collectors.joining("\n\n"));
     }
 
     public Hrac getHrac() {
         return hrac;
     }
 
-    public SpravceUlozeni getSpravceUlozeni() {
-        return spravceUlozeni;
-    }
-
     public Menu getMenu() {
         return menu;
     }
 
-    /** Přepne hráče do jiné nabídky (používají příkazy akce, inventar, vratit). */
-    public void setMenu(Menu menu) {
-        this.menu = menu;
+    public Souboj getSouboj() {
+        return souboj;
     }
 
-    /** Ukončí hru. */
-    public void ukonci() {
-        konec = true;
+    public Setkani getSetkani() {
+        return setkani;
     }
 
     public boolean isKonec() {
         return konec;
+    }
+
+    public boolean isVyhra() {
+        return vyhra;
     }
 }
